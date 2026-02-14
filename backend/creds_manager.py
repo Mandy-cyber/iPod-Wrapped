@@ -25,15 +25,23 @@ def save_credentials(credentials: dict) -> bool:
     last_fm: dict = credentials['last_fm']
     
     try:
-        kr.set_password(SERVICE_NAME, 'last_fm-api_key', last_fm.get('api_key', ''))
-        kr.set_password(SERVICE_NAME, 'last_fm-shared_secret', last_fm.get('shared_secret', ''))
+        kr.set_password(
+            SERVICE_NAME, 
+            'last_fm-api_key', 
+            last_fm.get('api_key', '')
+        )
+        kr.set_password(
+            SERVICE_NAME, 
+            'last_fm-shared_secret', 
+            last_fm.get('shared_secret', '')
+        )
         return True
     except Exception as e:
         print(f"Failed to save credentials in keyring: {e}")
         return False
 
 def get_credentials() -> Optional[dict]:
-    """Gets the credentials stores in the system keyring. Fallsback
+    """Gets the credentials stored in the system keyring. Fallsback
     to grabbing from the .env if necessary"""
     # last_fm
     creds = {'last_fm': {}}
@@ -58,13 +66,17 @@ def get_credentials() -> Optional[dict]:
                 'shared_secret': shared_secret
             }
             return creds
+        
+        # both failed
+        raise Exception
     except Exception as e:
         print(f"Failed to get credentials from keyring or .env: {e}")
         return None
 
 def has_credentials() -> bool:
-    """Determines if credentials exist (in either the system
-    keyring or local .env)"""
+    """Determines if credentials exist in either the system
+    keyring or local .env. Returns True if present, False
+    otherwise"""
     # check keyring
     keyring_creds = get_credentials()
     if keyring_creds and (keyring_creds['last_fm']['api_key'] is not None)\
@@ -78,9 +90,10 @@ def has_credentials() -> bool:
         return api_key is not None and shared_secret is not None
     except Exception as e:
         return False
-    
+        
 def delete_credentials() -> bool:
-    """Deletes credentials from keyring"""
+    """Deletes credentials from keyring. Returns True if successful,
+    False otherwise."""
     try:
         # last_fm
         kr.delete_password(SERVICE_NAME, 'last_fm-api_key')
@@ -91,7 +104,8 @@ def delete_credentials() -> bool:
         return False
     
 def move_env_to_keyring() -> bool:
-    """Copies the .env credentials over to the keyring"""
+    """Copies the .env credentials over to the keyring. Returns True
+    if successful, False otherwise."""
     # setup
     creds = {'last_fm': {}}
     

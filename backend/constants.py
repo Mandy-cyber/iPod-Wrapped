@@ -1,12 +1,11 @@
 import os
-import sys
 import pathlib
 from enum import Enum
 
 # misc.
 BATCH_SIZE = 50
 SERVICE_NAME = 'ipod-wrapped'
-IPOD_LOG_PATTERN = r'^(\d+):(\d+):(\d+):(.+)$'
+RBOX_LOG_PATTERN = r'^(\d+):(\d+):(\d+):(.+)$'
 SONG_EXTENSIONS = ['.mp3', '.flac', '.ogg', '.wav', '.m4a', '.aac', '.alac', '.aiff', '.opus', '.wma', '.ape', '.wv', '.mpc', '.dsf', '.dsd', '.tta']
 
 # env. stuff
@@ -17,11 +16,6 @@ if APPIMAGE:
     HOME_DIR = pathlib.Path.home() / ".iPodWrapped"
     STORAGE_DIR = HOME_DIR / "storage"
     FRONTEND_DIR = HOME_DIR / "frontend"
-elif hasattr(sys, '_MEIPASS'):
-    # (pyinstaller bundle) paths - use directory containing exe
-    BASE_DIR = pathlib.Path(sys.executable).parent
-    STORAGE_DIR = BASE_DIR / "storage"
-    FRONTEND_DIR = BASE_DIR / "frontend"
 else:
     # (local dev) paths
     BASE_DIR = pathlib.Path(__file__).parent.parent
@@ -32,97 +26,6 @@ else:
 DEFAULT_DB_PATH = STORAGE_DIR / "ipod_wrapped.db"
 DEFAULT_ALBUM_ART_DIR = STORAGE_DIR / "album_art"
 
-# responsive scaling - default sizes and per-tier sizes
-DEFAULT_SCALE_TIER = 'scale-compact'
-
-DEFAULT_ALBUM_IMAGE_SIZE = 120
-DEFAULT_GENRE_TAG_SIZE = 50
-DEFAULT_GENRE_RIGHT_PANE_WIDTH = 215
-DEFAULT_GENRE_HEADER_IMAGE_SIZE = 70
-DEFAULT_GENRE_SONG_IMAGE_SIZE = 30
-DEFAULT_SONG_INFO_IMAGE_SIZE = 120
-
-ALBUM_IMAGE_SIZES = {
-    'scale-compact': DEFAULT_ALBUM_IMAGE_SIZE,
-    'scale-medium': 156,
-    'scale-large': 160,
-    'scale-xlarge': 170,
-}
-GENRE_TAG_SIZES = {
-    'scale-compact': DEFAULT_GENRE_TAG_SIZE,
-    'scale-medium': 65,
-    'scale-large': 82,
-    'scale-xlarge': 100,
-}
-GENRE_RIGHT_PANE_WIDTHS = {
-    'scale-compact': DEFAULT_GENRE_RIGHT_PANE_WIDTH,
-    'scale-medium': 280,
-    'scale-large': 355,
-    'scale-xlarge': 430,
-}
-GENRE_HEADER_IMAGE_SIZES = {
-    'scale-compact': DEFAULT_GENRE_HEADER_IMAGE_SIZE,
-    'scale-medium': 91,
-    'scale-large': 115,
-    'scale-xlarge': 140,
-}
-GENRE_SONG_IMAGE_SIZES = {
-    'scale-compact': DEFAULT_GENRE_SONG_IMAGE_SIZE,
-    'scale-medium': 39,
-    'scale-large': 49,
-    'scale-xlarge': 60,
-}
-SONG_INFO_IMAGE_SIZES = {
-    'scale-compact': DEFAULT_SONG_INFO_IMAGE_SIZE,
-    'scale-medium': 156,
-    'scale-large': 198,
-    'scale-xlarge': 240,
-}
-DEFAULT_VISUAL_LIST_ART_SIZE = 40
-DEFAULT_VISUAL_LIST_ROW_HEIGHT = 50
-DEFAULT_VISUAL_LIST_NUM_WIDTH = 30
-DEFAULT_VISUAL_SUMMARY_ART_SIZE = 100
-
-VISUAL_LIST_ART_SIZES = {
-    'scale-compact': DEFAULT_VISUAL_LIST_ART_SIZE,
-    'scale-medium': 52,
-    'scale-large': 64,
-}
-VISUAL_LIST_ROW_HEIGHTS = {
-    'scale-compact': DEFAULT_VISUAL_LIST_ROW_HEIGHT,
-    'scale-medium': 65,
-    'scale-large': 75,
-}
-VISUAL_LIST_NUM_WIDTHS = {
-    'scale-compact': DEFAULT_VISUAL_LIST_NUM_WIDTH,
-    'scale-medium': 39,
-    'scale-large': 48,
-}
-VISUAL_SUMMARY_ART_SIZES = {
-    'scale-compact': DEFAULT_VISUAL_SUMMARY_ART_SIZE,
-    'scale-medium': 130,
-    'scale-large': 160,
-}
-DEFAULT_VISUAL_LIST_MAX_CHARS = 25
-DEFAULT_VISUAL_SUMMARY_MAX_CHARS = 20
-DEFAULT_VISUAL_PAGE_MARGIN = 40
-
-VISUAL_LIST_MAX_CHARS = {
-    'scale-compact': DEFAULT_VISUAL_LIST_MAX_CHARS,
-    'scale-medium': 32,
-    'scale-large': 40,
-}
-VISUAL_SUMMARY_MAX_CHARS = {
-    'scale-compact': DEFAULT_VISUAL_SUMMARY_MAX_CHARS,
-    'scale-medium': 25,
-    'scale-large': 35,
-}
-VISUAL_PAGE_MARGINS = {
-    'scale-compact': DEFAULT_VISUAL_PAGE_MARGIN,
-    'scale-medium': 50,
-    'scale-large': 60,
-}
-
 # lastfm
 lastfm_root = 'http://ws.audioscrobbler.com'
 user_auth_root = 'http://www.last.fm/api/auth'
@@ -132,9 +35,13 @@ class Repeat(Enum):
     NONE = "none"
     ONE = "one"
     ALL = "all"
+    
+class DB_TYPE(Enum):
+    LOCAL = "local"
+    MONGO = "mongo"
 
 # normalization for merging duplicate genres
-genre_mappings = {
+GENRE_MAPPINGS = {
     'hip hop': 'hip-hop',
     'hiphop': 'hip-hop',
     'r and b': 'rnb',
@@ -212,8 +119,8 @@ genre_mappings = {
     'afrobeats': 'afrobeat',
 }
 
-# Source: http://ocelma.net/last.fm-genre-tagcloud/index.html
-all_genres = set([
+# Edited, but mainly from source: http://ocelma.net/last.fm-genre-tagcloud/index.html
+ALL_GENRES = set([
     "3rd wave ska",
     "60s pop",
     "77 style punk",
@@ -790,6 +697,7 @@ all_genres = set([
     "real metal",
     "real screamo",
     "reggae",
+    "reggaeton",
     "reggae-dub-ska",
     "retro",
     "rhythm and blues",
