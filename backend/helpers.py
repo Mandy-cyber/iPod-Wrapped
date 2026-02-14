@@ -287,29 +287,32 @@ def _merge_duplicate_genres(
     """
     updates_count = 0
     batch_size = BATCH_SIZE * 2
-    
-    # process songs in batches
+
+    # collect all songs
+    all_songs = []
     for song_batch in _get_songs_with_genres_batched(db_type, db_accessories, batch_size):
-        batch_updates = []
-        
-        for song_data in song_batch:
-            # setup
-            song = song_data.get('song')
-            artist = song_data.get('artist')
-            genres = song_data.get('genres', '')
-            
-            if not genres or not all([song, artist]):
-                continue
-            
-            # normalize + add to batch if changed
-            new_genre_str = _normalize_genres(genres)
-            if new_genre_str != genres:
-                batch_updates.append((new_genre_str, song, artist))
-        
-        # batch update
-        if batch_updates:
-            _batch_update_genres(batch_updates, db_type, db_accessories)
-            updates_count += len(batch_updates)
+        all_songs.extend(song_batch)
+
+    # process songs
+    batch_updates = []
+    for song_data in all_songs:
+        # setup
+        song = song_data.get('song')
+        artist = song_data.get('artist')
+        genres = song_data.get('genres', '')
+
+        if not genres or not all([song, artist]):
+            continue
+
+        # normalize + add to batch if changed
+        new_genre_str = _normalize_genres(genres)
+        if new_genre_str != genres:
+            batch_updates.append((new_genre_str, song, artist))
+
+    # batch update
+    if batch_updates:
+        _batch_update_genres(batch_updates, db_type, db_accessories)
+        updates_count += len(batch_updates)
     
     # housekeeping
     if updates_count:
