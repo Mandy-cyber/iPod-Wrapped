@@ -1,12 +1,24 @@
 """Helpers for interactions with database"""
+import os
+import pathlib
+import re
 import sqlite3
+from time import time
 from typing import List, Dict, Optional, Tuple, Any
-from .constants import DB_TYPE, BATCH_SIZE
+from .constants import (
+    DB_TYPE, 
+    BATCH_SIZE, 
+    DEFAULT_DB_PATH,
+    DEFAULT_ALBUM_ART_DIR
+)
 from .schema import (
     SQLITE_SONGS_TABLE, SQLITE_PLAYS_TABLE, SQLITE_METADATA_TABLE,
     SQLITE_PLAYS_TIMESTAMP_INDEX, SQLITE_PLAYS_SONG_ARTIST_INDEX,
 )
 
+#--------------------------------------------
+# LOG PARSER
+#--------------------------------------------
 def _init_db(
     db_type: DB_TYPE,
     db_accessories: Optional[Tuple[Any, ...]] = None
@@ -118,45 +130,50 @@ def _batch_add_to_db(
     # commit
     conn.commit()
     
-def _get_last_processed_timestamp(
+def _get_metadata_timestamp(
+    key: str,
     db_type: DB_TYPE,
-    db_accessories: Optional[Tuple[Any, ...]] = None
+    db_accessories: Optional[Tuple[Any, ...]] = None,
 ) -> int:
-    """Gets the last processed timestamp from the metadata table.
-    
+    """Gets a timestamp value from the processing_metadata table.
+
     Args:
+        key: the metadata key to look up (e.g. 'last_processed', 'album_art_last_processed')
         db_type: the type of database being used
         db_accessories: database-specific accessories (cursor, conn) for LOCAL
-        
+
     Returns:
-        int: the last processed timestamp, or 0 if none found
+        int: the timestamp, or 0 if none found
     """
     # checks
     if db_type != DB_TYPE.LOCAL:
         raise NotImplementedError
-    
+
     if db_accessories is None:
         raise ValueError
-    
+
     # execute
     cursor, _ = db_accessories
     try:
         cursor.execute(
-            "SELECT value FROM processing_metadata WHERE key = 'last_processed_timestamp'"
+            "SELECT value FROM processing_metadata WHERE key = ?",
+            (key,)
         )
         result = cursor.fetchone()
         return int(result[0]) if result else 0
     except sqlite3.OperationalError:
         return 0
 
-def _update_last_processed_timestamp(
+def _set_metadata_timestamp(
+    key: str,
     timestamp: int,
     db_type: DB_TYPE,
     db_accessories: Optional[Tuple[Any, ...]] = None
 ) -> None:
-    """Updates the last processed timestamp in the metadata table.
-    
+    """Sets a timestamp value in the processing_metadata table.
+
     Args:
+        key: the metadata key to store (e.g. 'last_processed', 'album_art_last_processed')
         timestamp: the timestamp to save
         db_type: the type of database being used
         db_accessories: database-specific accessories (cursor, conn) for LOCAL
@@ -164,16 +181,16 @@ def _update_last_processed_timestamp(
     # checks
     if db_type != DB_TYPE.LOCAL:
         raise NotImplementedError
-    
+
     if db_accessories is None:
         raise ValueError
-    
+
     # execute
     cursor, conn = db_accessories
     cursor.execute(
-        """INSERT OR REPLACE INTO processing_metadata (key, value) 
-           VALUES ('last_processed_timestamp', ?)""",
-        (str(timestamp),)
+        """INSERT OR REPLACE INTO processing_metadata (key, value)
+           VALUES (?, ?)""",
+        (key, str(timestamp))
     )
     conn.commit()
     
@@ -349,6 +366,287 @@ def _batch_update_genres(
     conn.commit()
 
 
+#--------------------------------------------
+# APP
+#--------------------------------------------
+def _query_song_metadata(
+    db_type: DB_TYPE,
+    db_accessories: Optional[Tuple[Any, ...]] = None,
+    filters: Optional[Dict] = None
+) -> Dict[Tuple[str, str], dict]:
+    """Query songs table with optional filters.
+
+    Args:
+        db_type: the type of database being used
+        db_accessories: database-specific accessories (cursor, conn) for LOCAL
+        filters: optional filters dict. Supported keys:
+            - 'album': exact album name
+            - 'artist': exact artist name
+            - 'song': exact song name
+            - 'genre': partial match (case-insensitive)
+
+    Returns:
+        dict: {(song, artist): {album, artist, genres, song_length_ms}}
+    """
+    # checks
+    if db_type != DB_TYPE.LOCAL:
+        raise NotImplementedError
+
+    if db_accessories is None:
+        raise ValueError
+
+    # build query
+    cursor, _ = db_accessories
+    conditions = ['album IS NOT NULL', 'artist IS NOT NULL']
+    params = []
+
+    if filters:
+        if filters.get('album'):
+            conditions.append('album = ?')
+            params.append(filters['album'])
+        if filters.get('artist'):
+            conditions.append('artist = ?')
+            params.append(filters['artist'])
+        if filters.get('song'):
+            conditions.append('song = ?')
+            params.append(filters['song'])
+
+    # execute
+    where_clause = ' AND '.join(conditions)
+    cursor.execute(f'''
+        SELECT song, artist, album, genres, song_length_ms
+        FROM songs
+        WHERE {where_clause}
+    ''', params)
+
+    # apply genre filter in python (partial match)
+    genre_filter = (filters or {}).get('genre', '').lower()
+
+    result = {}
+    for row in cursor.fetchall():
+        if genre_filter:
+            genres = (row[3] or '').lower()
+            if genre_filter not in genres:
+                continue
+
+        result[(row[0], row[1])] = {
+            'album': row[2],
+            'artist': row[1],
+            'genres': row[3] or '',
+            'song_length_ms': row[4] or 0
+        }
+
+    return result
+
+def _aggregate_play_stats(
+    db_type: DB_TYPE,
+    db_accessories: Optional[Tuple[Any, ...]] = None,
+    start_date: Optional[int] = None,
+    end_date: Optional[int] = None
+) -> Dict[Tuple[str, str], dict]:
+    """Aggregate play statistics from the plays table.
+
+    Args:
+        db_type: the type of database being used
+        db_accessories: database-specific accessories (cursor, conn) for LOCAL
+        start_date: filter plays from this unix timestamp onwards
+        end_date: filter plays up to this unix timestamp
+
+    Returns:
+        dict: {(song, artist): {total_plays, total_elapsed_ms}}
+    """
+    # checks
+    if db_type != DB_TYPE.LOCAL:
+        raise NotImplementedError
+
+    if db_accessories is None:
+        raise ValueError
+
+    # build query
+    cursor, _ = db_accessories
+    conditions = []
+    params = []
+
+    if start_date is not None:
+        conditions.append('timestamp >= ?')
+        params.append(start_date)
+    if end_date is not None:
+        conditions.append('timestamp <= ?')
+        params.append(end_date)
+
+    where_clause = ('WHERE ' + ' AND '.join(conditions)) if conditions else ''
+
+    # execute
+    cursor.execute(f'''
+        SELECT
+            song,
+            artist,
+            COUNT(*) as total_plays,
+            COALESCE(SUM(elapsed_ms), 0) as total_elapsed_ms
+        FROM plays
+        {where_clause}
+        GROUP BY song, artist
+    ''', params)
+
+    return {
+        (row[0], row[1]): {
+            'total_plays': row[2],
+            'total_elapsed_ms': row[3]
+        }
+        for row in cursor.fetchall()
+    }
+
+def _load_combined_stats(
+    db_type: DB_TYPE,
+    db_accessories: Optional[Tuple[Any, ...]] = None,
+    start_date: Optional[int] = None,
+    end_date: Optional[int] = None,
+    filters: Optional[Dict] = None
+) -> List[dict]:
+    """Load song metadata combined with aggregated play statistics.
+
+    Args:
+        db_type: the type of database being used
+        db_accessories: database-specific accessories (cursor, conn) for LOCAL
+        start_date: filter plays from this unix timestamp onwards
+        end_date: filter plays up to this unix timestamp
+        filters: optional filters for songs query
+
+    Returns:
+        list: [{song, artist, album, genres, song_length_ms, total_plays, total_elapsed_ms}, ...]
+    """
+    # checks
+    if db_type != DB_TYPE.LOCAL:
+        raise NotImplementedError
+
+    if db_accessories is None:
+        raise ValueError
+
+    # query
+    songs = _query_song_metadata(db_type, db_accessories, filters)
+    play_stats = _aggregate_play_stats(db_type, db_accessories, start_date, end_date)
+
+    # combine
+    return [
+        {
+            'song': song,
+            'artist': artist,
+            'album': meta['album'],
+            'genres': meta['genres'],
+            'song_length_ms': meta['song_length_ms'],
+            **play_stats.get((song, artist), {'total_plays': 0, 'total_elapsed_ms': 0})
+        }
+        for (song, artist), meta in songs.items()
+    ]
+
+def _make_db_accessories(db_path: pathlib.Path = DEFAULT_DB_PATH) -> tuple:
+    """Creates a sqlite3 cursor and conn"""
+     # setup
+    try:
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+        return cursor, conn
+    except Exception:
+        return ()
+
+def is_populated(
+    db_type: DB_TYPE,
+    db_path: pathlib.Path = DEFAULT_DB_PATH
+) -> bool:
+    """Checks if the database containes data
+
+    Args:
+        db_type: the type of database being used
+        db_path: the path to the database file for LOCAL
+        
+    Returns:
+        bool: True if database has data, False otherwise
+    """
+    # checks
+    if db_type != DB_TYPE.LOCAL:
+        raise NotImplementedError
+    
+    if not os.path.exists(db_path):
+        return False
+
+    # setup
+    try:
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+        cursor.execute('SELECT COUNT(*) FROM songs')
+        count = cursor.fetchone()[0]
+        conn.close()
+        return count > 0
+    except Exception:
+        return False
+
+def get_album_art_last_processed(
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
+) -> Optional[int]:
+    """Get the timestamp when album art was last processed"""
+    # setup
+    db_accessories = _make_db_accessories()
+    _, conn = db_accessories
+    
+    # find metadata
+    if db_accessories:
+        stamp = _get_metadata_timestamp(
+            'album_art_last_processed',
+            db_type,
+            db_accessories
+        )
+        conn.close()
+        return stamp
+    
+    return None
+        
+def set_album_art_last_processed(
+    db_type: DB_TYPE = DB_TYPE.LOCAL
+) -> None:
+    """Set the album art last processed timestamp to now"""
+    # setup
+    db_accessories = _make_db_accessories()
+    _, conn = db_accessories
+    
+    # set metadata
+    if db_accessories:
+        _set_metadata_timestamp(
+            'album_art_last_processed',
+            int(time()),
+            db_type,
+            db_accessories
+        )
+        conn.close()
+
+def should_process_album_art(
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
+) -> bool:
+    """Check if album art processing is needed based on metadata field"""
+    aa_last_processed = get_album_art_last_processed(db_type)
+    if aa_last_processed is None:
+        return True
+    
+    # setup
+    db_accessories = _make_db_accessories()
+    _, conn = db_accessories
+
+    if db_accessories:
+        # check if db has been updated
+        data_last_processed = _get_metadata_timestamp(
+            'last_processed',
+            db_type,
+            db_accessories
+        )
+        conn.close()
+        
+        # see which has been updated latest
+        if data_last_processed is None:
+            return True
+        return data_last_processed > aa_last_processed
+    
+    return True # just to be safe
+
+    
 
 
 

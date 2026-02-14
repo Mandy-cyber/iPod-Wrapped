@@ -2,17 +2,35 @@
 
 import glob
 import os
+import pathlib
 import re
+import shutil
 import psutil
 import platform
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from .constants import DB_TYPE, SONG_EXTENSIONS, GENRE_MAPPINGS, BATCH_SIZE
+from .album_art_fixer import (
+    clear_temp_directory,
+    organize_music_files,
+    process_images
+)
+
+from .constants import (
+    DB_TYPE, DEFAULT_ALBUM_ART_DIR, 
+    SONG_EXTENSIONS, GENRE_MAPPINGS, BATCH_SIZE
+)
 from .db import (
     _update_song_metadata, _get_songs_from_db_batched,
-    _get_songs_with_genres_batched, _batch_update_genres
+    _get_songs_with_genres_batched, _batch_update_genres,
+    _make_db_accessories, _query_song_metadata, _aggregate_play_stats,
+    _load_combined_stats, set_album_art_last_processed,
+    should_process_album_art
 )
+
+#--------------------------------------------
+# LOG PARSER
+#--------------------------------------------
 
 def _find_rockbox_device() -> Optional[str]:
     """Finds the mounted device with a .rockbox folder in it.
@@ -323,7 +341,394 @@ def _merge_duplicate_genres(
     return True
 
 
+#--------------------------------------------
+# APP
+#--------------------------------------------
+def ms_to_mmss(milliseconds: int) -> str:
+    """Convert milliseconds to mm:ss format
 
+    Args:
+        milliseconds (int): time in milliseconds
+
+    Returns:
+        str: time in mm:ss format
+    """
+    if not milliseconds:
+        return "0:00"
+
+    total_seconds = milliseconds // 1000
+    minutes = total_seconds // 60
+    seconds = total_seconds % 60
+
+    return f"{minutes}:{seconds:02d}"
+
+def find_album_art(
+    album: str,
+    album_art_storage: pathlib.Path = DEFAULT_ALBUM_ART_DIR
+) -> str:
+    """Finds the art associated with the given album. Logic from Claude.
+
+    Args:
+        album (str): the album to search for
+        album_art_storage (str): the location of album covers. Defaults to
+        DEFAULT_ALBUM_ART_DIR
+
+    Returns:
+        str: the location of the album's specific cover art, or
+        the path to missing_album_cover.jpg if not found
+    """
+    # build available art dictionary
+    available_art = {}
+    for filename in os.listdir(album_art_storage):
+        if filename.endswith('_cover.jpg'):
+            album_from_file = filename.replace('_cover.jpg', '')
+            available_art[album_from_file] = os.path.join(album_art_storage, filename)
+
+    # try exact match first
+    if album in available_art:
+        return available_art[album]
+
+    # try fuzzy match for truncated filenames or slight variations
+    for file_album, file_art_path in available_art.items():
+        # check if one is a prefix of the other (handles truncation)
+        if file_album.startswith(album) or album.startswith(file_album):
+            return file_art_path
+
+        # check if only difference is version info like (Explicit) vs (Expanded Edition)
+        # strip common version suffixes and compare
+        album_base = re.sub(r' \((Explicit|Expanded Edition|Deluxe|Deluxe Version)\)$', '', album)
+        file_base = re.sub(r' \((Explicit|Expanded Edition|Deluxe|Deluxe Version)\)$', '', file_album)
+
+        if album_base == file_base and album_base != album:
+            return file_art_path
+
+    # no art found, return missing cover placeholder
+    return os.path.join(album_art_storage, "missing_album_cover.jpg")
+
+def generate_and_store_album_art(
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
+    album_art_storage: pathlib.Path = DEFAULT_ALBUM_ART_DIR,
+    force: bool = False
+) -> bool:
+    """Generates a cover.jpg for each album, and copies them locally
+
+    Args:
+        db_type: the type of database being used
+        album_art_storage: where to store the generated album art
+        force: whether to force reprocessing even if not needed
+
+    Returns:
+        bool: True if successful, false otherwise
+    """
+    # check if processing is needed
+    if not force and not should_process_album_art(db_type):
+        print("Album art is up to date, skipping processing")
+        return True
+
+    # locate "Music" dir
+    music_dir = _find_music_directory()
+    if not music_dir:
+        print("Could not find Music directory on iPod")
+        return False
+
+    print(f"Found music directory: {music_dir}")
+
+    try:
+        # organize albums
+        print("Organizing music files by album...")
+        organize_music_files(music_dir)
+
+        # check if covers already exist
+        existing_covers = 0
+        needs_extraction = 0
+
+        for root, dirs, files in os.walk(music_dir):
+            if '.rockbox' in dirs:
+                dirs.remove('.rockbox')
+
+            cover_path = os.path.join(root, 'cover.jpg')
+            if os.path.exists(cover_path) and os.path.getsize(cover_path) > 0:
+                existing_covers += 1
+            else:
+                needs_extraction += 1
+
+        # extract art only if needed
+        if needs_extraction > 0:
+            process_images(music_dir)
+        else:
+            print("All albums already have cover art, skipping extraction")
+
+        clear_temp_directory()
+
+        # copy art to local storage
+        print(f"Copying album art to {album_art_storage}...")
+        os.makedirs(album_art_storage, exist_ok=True)
+
+        copied_count = 0
+        for root, dirs, files in os.walk(music_dir):
+            # skip .rockbox directory
+            if '.rockbox' in dirs:
+                dirs.remove('.rockbox')
+
+            # look for cover.jpg files
+            if 'cover.jpg' in files:
+                cover_path = os.path.join(root, 'cover.jpg')
+
+                # create destination
+                album_folder = os.path.basename(root)
+                dest_filename = f"{album_folder}_cover.jpg"
+                dest_path = os.path.join(album_art_storage, dest_filename)
+
+                # copy to local storage
+                shutil.copy2(cover_path, dest_path)
+                copied_count += 1
+
+        print(f"Successfully copied {copied_count} album covers to {album_art_storage}")
+
+        # update cache timestamp
+        set_album_art_last_processed(db_type)
+        return True
+    except Exception as e:
+        print(f"Error processing album art: {e}")
+        return False
+
+def get_all_album_metadata(
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
+    album_art_dir: pathlib.Path = DEFAULT_ALBUM_ART_DIR,
+    start_date: Optional[int] = None,
+    end_date: Optional[int] = None,
+    filters: Optional[dict] = None
+) -> List[dict]:
+    """Gets all metadata about all albums stored in the db.
+
+    Args:
+        db_type: the type of database being used
+        album_art_dir: the directory where album art is stored
+        start_date: filter plays from this unix timestamp onwards
+        end_date: filter plays up to this unix timestamp
+        filters: optional filters for the query. Supported keys:
+            - 'album': filter by specific album name
+            - 'artist': filter by specific artist name
+            - 'genre': filter by specific genre
+            - 'song': filter by specific song name
+
+    Returns:
+        list: [
+            {
+                'art_path': str,
+                'album_name': str,
+                'artist': str,
+                'genres': str,
+                'songs': [
+                    {
+                        'song': str,
+                        'song_length_ms': int,
+                        'total_elapsed_ms': int,
+                        'total_plays': int
+                    },
+                    ...
+                ]
+            },
+            ...
+        ]
+    """
+    # checks
+    if db_type != DB_TYPE.LOCAL:
+        raise NotImplementedError
+
+    db_accessories = _make_db_accessories()
+    if not db_accessories:
+        return []
+    _, conn = db_accessories
+
+    # query data
+    songs_metadata = _query_song_metadata(db_type, db_accessories, filters)
+    play_stats = _aggregate_play_stats(db_type, db_accessories, start_date, end_date)
+    conn.close()
+
+    # group by album
+    albums_dict = {}
+    for (song, artist), metadata in songs_metadata.items():
+        album_key = (metadata['album'], artist)
+
+        if album_key not in albums_dict:
+            albums_dict[album_key] = {
+                'album_name': metadata['album'],
+                'artist': artist,
+                'genres': metadata['genres'],
+                'songs': []
+            }
+
+        stats = play_stats.get((song, artist), {'total_plays': 0, 'total_elapsed_ms': 0})
+        albums_dict[album_key]['songs'].append({
+            'song': song,
+            'song_length_ms': metadata['song_length_ms'],
+            'total_elapsed_ms': stats['total_elapsed_ms'],
+            'total_plays': stats['total_plays']
+        })
+
+    # process album art
+    generate_and_store_album_art(db_type, album_art_dir)
+
+    # build results
+    return [
+        {
+            'art_path': find_album_art(data['album_name'], album_art_dir),
+            'album_name': data['album_name'],
+            'artist': data['artist'],
+            'genres': data['genres'],
+            'songs': data['songs']
+        }
+        for data in albums_dict.values()
+    ]
+
+def map_genre_to_songs(
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
+    album_art_dir: pathlib.Path = DEFAULT_ALBUM_ART_DIR,
+    start_date: Optional[int] = None,
+    end_date: Optional[int] = None,
+    filters: Optional[dict] = None
+) -> List[dict]:
+    """Creates a mapping of genre to songs.
+
+    Args:
+        db_type: the type of database being used
+        album_art_dir: the directory where album art is stored
+        start_date: filter plays from this unix timestamp onwards
+        end_date: filter plays up to this unix timestamp
+        filters: optional filters for the query. Supported keys:
+            - 'album': filter by specific album name
+            - 'artist': filter by specific artist name
+            - 'genre': filter by specific genre
+            - 'song': filter by specific song name
+
+    Returns:
+        list: [
+            {
+                'genre': str,
+                'total_elapsed_ms': int,
+                'total_plays': int,
+                'songs': [
+                    {
+                        'song': str,
+                        'artist': str,
+                        'art_path': str
+                    },
+                    ...
+                ]
+            },
+            ...
+        ]
+    """
+    # checks
+    if db_type != DB_TYPE.LOCAL:
+        raise NotImplementedError
+
+    db_accessories = _make_db_accessories()
+    if not db_accessories:
+        return []
+    _, conn = db_accessories
+
+    # load data
+    stats = _load_combined_stats(db_type, db_accessories, start_date, end_date, filters)
+    conn.close()
+
+    # group by genre
+    genre_dict = {}
+    for song_data in stats:
+        genres_str = song_data.get('genres', '')
+        if not genres_str:
+            continue
+
+        art_path = find_album_art(song_data['album'], album_art_dir)
+
+        for genre in genres_str.split(','):
+            genre = genre.strip().lower() if genre.strip() else 'unknown'
+
+            if genre not in genre_dict:
+                genre_dict[genre] = {
+                    'genre': genre,
+                    'total_elapsed_ms': 0,
+                    'total_plays': 0,
+                    'songs': []
+                }
+
+            genre_dict[genre]['total_elapsed_ms'] += song_data.get('total_elapsed_ms', 0)
+            genre_dict[genre]['total_plays'] += song_data.get('total_plays', 0)
+            genre_dict[genre]['songs'].append({
+                'song': song_data['song'],
+                'artist': song_data['artist'],
+                'art_path': art_path
+            })
+
+    return list(genre_dict.values())
+
+def get_all_songs_metadata(
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
+    album_art_dir: pathlib.Path = DEFAULT_ALBUM_ART_DIR,
+    start_date: Optional[int] = None,
+    end_date: Optional[int] = None,
+    filters: Optional[dict] = None
+) -> List[dict]:
+    """Gets all songs and relevant metadata from the db.
+
+    Args:
+        db_type: the type of database being used
+        album_art_dir: the directory where album art is stored
+        start_date: filter plays from this unix timestamp onwards
+        end_date: filter plays up to this unix timestamp
+        filters: optional filters for the query. Supported keys:
+            - 'album': filter by specific album name
+            - 'artist': filter by specific artist name
+            - 'genre': filter by specific genre
+            - 'song': filter by specific song name
+
+    Returns:
+        list: [
+            {
+                'title': str,
+                'artist': str,
+                'album': str,
+                'duration': int,
+                'metadata': {
+                    'genres': str,
+                    'art_path': str,
+                    'total_elapsed_ms': int,
+                    'total_plays': int
+                }
+            },
+            ...
+        ]
+    """
+    # checks
+    if db_type != DB_TYPE.LOCAL:
+        raise NotImplementedError
+
+    db_accessories = _make_db_accessories()
+    if not db_accessories:
+        return []
+    _, conn = db_accessories
+
+    # load data
+    stats = _load_combined_stats(db_type, db_accessories, start_date, end_date, filters)
+    conn.close()
+
+    # build results
+    return [
+        {
+            'title': s['song'],
+            'artist': s['artist'],
+            'album': s['album'],
+            'duration': s['song_length_ms'],
+            'metadata': {
+                'genres': s['genres'],
+                'art_path': find_album_art(s['album'], album_art_dir),
+                'total_elapsed_ms': s['total_elapsed_ms'],
+                'total_plays': s['total_plays']
+            }
+        }
+        for s in stats
+    ]
 
 
 

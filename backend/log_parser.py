@@ -26,8 +26,8 @@ from .helpers import (
 from .db import (
     _init_db,
     _batch_add_to_db,
-    _get_last_processed_timestamp,
-    _update_last_processed_timestamp,
+    _get_metadata_timestamp,
+    _set_metadata_timestamp,
     _get_existing_song_keys
 )
 
@@ -412,7 +412,8 @@ class LogParser:
         """Converts the log entries, adding them to the configured database."""
         # load cache + timestamp
         self.genre_data = _load_genre_cache()
-        last_timestamp = _get_last_processed_timestamp(
+        last_timestamp = _get_metadata_timestamp(
+            'last_processed',
             self.db_type,
             (self.cursor, self.conn)
         )
@@ -462,7 +463,8 @@ class LogParser:
                         self.db_type,
                         (self.cursor, self.conn)
                     )
-                    _update_last_processed_timestamp(
+                    _set_metadata_timestamp(
+                        'last_processed',
                         max_timestamp,
                         self.db_type,
                         (self.cursor, self.conn)
@@ -480,7 +482,8 @@ class LogParser:
                 self.db_type,
                 (self.cursor, self.conn)
             )
-            _update_last_processed_timestamp(
+            _set_metadata_timestamp(
+                'last_processed',
                 max_timestamp,
                 self.db_type,
                 (self.cursor, self.conn)
