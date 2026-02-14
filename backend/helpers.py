@@ -29,7 +29,7 @@ from .db import (
 )
 
 #--------------------------------------------
-# LOG PARSER
+# LOG PARSER HELPERS
 #--------------------------------------------
 
 def _find_rockbox_device() -> Optional[str]:
@@ -340,9 +340,8 @@ def _merge_duplicate_genres(
     
     return True
 
-
 #--------------------------------------------
-# APP
+# APP HELPERS
 #--------------------------------------------
 def ms_to_mmss(milliseconds: int) -> str:
     """Convert milliseconds to mm:ss format
@@ -730,5 +729,320 @@ def get_all_songs_metadata(
         for s in stats
     ]
 
+def load_stats_from_db(
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
+    album_art_dir: pathlib.Path = DEFAULT_ALBUM_ART_DIR,
+    start_date: Optional[int] = None,
+    end_date: Optional[int] = None
+) -> List[dict]:
+    """Loads song stats aggregated from plays table.
+    
+    Args:
+        db_type: the type of database being used
+        album_art_dir: the directory where album art is stored
+        start_date: filter plays from this unix timestamp onwards
+        end_date: filter plays up to this unix timestamp
+  
+    Returns:
+        list: [
+            {
+                'song': str,
+                'artist': str,
+                'album': str,
+                'genres': str,
+                'total_plays': int,
+                'song_length_ms': int,
+                'total_elapsed_ms': int,
+            },
+            ...
+        ]
+    """
+    # checks
+    if db_type != DB_TYPE.LOCAL:
+        raise NotImplementedError
 
+    db_accessories = _make_db_accessories()
+    if not db_accessories:
+        return []
+    _, conn = db_accessories
+
+    # load data
+    stats = _load_combined_stats(db_type, db_accessories, start_date, end_date)
+    conn.close()
+
+    return stats
+
+def find_top_genres(
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
+    album_art_dir: pathlib.Path = DEFAULT_ALBUM_ART_DIR,
+    n: int = 3,
+    start_date: Optional[int] = None,
+    end_date: Optional[int] = None,
+    stats_data: Optional[List[dict]] = None
+) -> List[dict]:
+    """Finds the top n genres listened to based on total_elapsed_ms.
+
+    Args:
+        db_type: the type of database being used
+        album_art_dir: the directory where album art is stored
+        n: the number of top genres to show. Defaults to 3
+        start_date: filter plays from this unix timestamp onwards
+        end_date: filter plays up to this unix timestamp
+        stats_data: pre-loaded stats data. If not provided,
+            will load from database
+
+    Returns:
+        list: [{genre, total_elapsed_mins, album_art}]
+    """
+    # checks
+    if db_type != DB_TYPE.LOCAL:
+        raise NotImplementedError
+
+    # setup
+    stats = stats_data if stats_data is not None else load_stats_from_db(
+        db_type, album_art_dir, start_date, end_date
+    )
+    if not stats:
+        return []
+
+    # aggregate by genre
+    genre_stats = {}
+    for song in stats:
+        genres_str = song.get('genres', '')
+        if not genres_str:
+            continue
+
+        elapsed = song.get('total_elapsed_ms', 0)
+        for genre in genres_str.split(','):
+            genre = genre.strip()
+            if not genre:
+                continue
+
+            if genre not in genre_stats:
+                genre_stats[genre] = {
+                    'total_elapsed_ms': 0,
+                    'album_art': find_album_art(song.get('album', ''), album_art_dir)
+                }
+            genre_stats[genre]['total_elapsed_ms'] += elapsed
+
+    # sort and get top n
+    sorted_genres = sorted(
+        genre_stats.items(), key=lambda x: x[1]['total_elapsed_ms'], reverse=True
+    )[:n]
+
+    return [
+        {
+            'genre': genre,
+            'total_elapsed_mins': data['total_elapsed_ms'] // 60000,
+            'album_art': data['album_art']
+        }
+        for genre, data in sorted_genres
+    ]
+
+def find_top_artists(
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
+    album_art_dir: pathlib.Path = DEFAULT_ALBUM_ART_DIR,
+    n: int = 3,
+    start_date: Optional[int] = None,
+    end_date: Optional[int] = None,
+    stats_data: Optional[List[dict]] = None
+) -> List[dict]:
+    """Finds the top n artists listened to based on total_elapsed_ms.
+
+    Args:
+        db_type: the type of database being used
+        album_art_dir: the directory where album art is stored
+        n: the number of top artists to show. Defaults to 3
+        start_date: filter plays from this unix timestamp onwards
+        end_date: filter plays up to this unix timestamp
+        stats_data: pre-loaded stats data. If not provided,
+            will load from database
+
+    Returns:
+        list: [{artist, total_elapsed_mins, album_art}]
+    """
+    # checks
+    if db_type != DB_TYPE.LOCAL:
+        raise NotImplementedError
+
+    # setup
+    stats = stats_data if stats_data is not None else load_stats_from_db(
+        db_type, album_art_dir, start_date, end_date
+    )
+    if not stats:
+        return []
+
+    # aggregate by artist
+    artist_stats = {}
+    for song in stats:
+        artist = song.get('artist', '')
+        if not artist:
+            continue
+
+        elapsed = song.get('total_elapsed_ms', 0)
+        if artist not in artist_stats:
+            artist_stats[artist] = {
+                'total_elapsed_ms': 0,
+                'album_art': find_album_art(song.get('album', ''), album_art_dir)
+            }
+        artist_stats[artist]['total_elapsed_ms'] += elapsed
+
+    # sort and get top n
+    sorted_artists = sorted(
+        artist_stats.items(), key=lambda x: x[1]['total_elapsed_ms'], reverse=True
+    )[:n]
+
+    return [
+        {
+            'artist': artist,
+            'total_elapsed_mins': data['total_elapsed_ms'] // 60000,
+            'album_art': data['album_art']
+        }
+        for artist, data in sorted_artists
+    ]
+
+def find_top_albums(
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
+    album_art_dir: pathlib.Path = DEFAULT_ALBUM_ART_DIR,
+    n: int = 3,
+    start_date: Optional[int] = None,
+    end_date: Optional[int] = None,
+    stats_data: Optional[List[dict]] = None
+) -> List[dict]:
+    """Finds the top n albums listened to based on total_elapsed_ms.
+
+    Args:
+        db_type: the type of database being used
+        album_art_dir: the directory where album art is stored
+        n: the number of top albums to show. Defaults to 3
+        start_date: filter plays from this unix timestamp onwards
+        end_date: filter plays up to this unix timestamp
+        stats_data: pre-loaded stats data. If not provided,
+            will load from database
+
+    Returns:
+        list: [{album, artist, total_elapsed_mins, album_art}]
+    """
+    # checks
+    if db_type != DB_TYPE.LOCAL:
+        raise NotImplementedError
+
+    # setup
+    stats = stats_data if stats_data is not None else load_stats_from_db(
+        db_type, album_art_dir, start_date, end_date
+    )
+    if not stats:
+        return []
+
+    # aggregate by album + artist
+    album_stats = {}
+    for song in stats:
+        album = song.get('album', '')
+        artist = song.get('artist', '')
+        if not album or not artist:
+            continue
+
+        elapsed = song.get('total_elapsed_ms', 0)
+        album_key = (album, artist)
+        if album_key not in album_stats:
+            album_stats[album_key] = {
+                'total_elapsed_ms': 0,
+                'album_art': find_album_art(album, album_art_dir)
+            }
+        album_stats[album_key]['total_elapsed_ms'] += elapsed
+
+    # sort and get top n
+    sorted_albums = sorted(
+        album_stats.items(), key=lambda x: x[1]['total_elapsed_ms'], reverse=True
+    )[:n]
+
+    return [
+        {
+            'album': album,
+            'artist': artist,
+            'total_elapsed_mins': data['total_elapsed_ms'] // 60000,
+            'album_art': data['album_art']
+        }
+        for (album, artist), data in sorted_albums
+    ]
+
+def find_top_songs(
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
+    album_art_dir: pathlib.Path = DEFAULT_ALBUM_ART_DIR,
+    n: int = 3,
+    start_date: Optional[int] = None,
+    end_date: Optional[int] = None,
+    stats_data: Optional[List[dict]] = None
+) -> List[dict]:
+    """Finds the top n songs listened to based on total_plays.
+
+    Args:
+        db_type: the type of database being used
+        album_art_dir: the directory where album art is stored
+        n: the number of top songs to show. Defaults to 3
+        start_date: filter plays from this unix timestamp onwards
+        end_date: filter plays up to this unix timestamp
+        stats_data: pre-loaded stats data. If not provided,
+            will load from database
+
+    Returns:
+        list: [{song, artist, total_plays, album_art}]
+    """
+    # checks
+    if db_type != DB_TYPE.LOCAL:
+        raise NotImplementedError
+
+    # setup
+    stats = stats_data if stats_data is not None else load_stats_from_db(
+        db_type, album_art_dir, start_date, end_date
+    )
+    if not stats:
+        return []
+
+    # sort by total_plays and get top n
+    sorted_songs = sorted(stats, key=lambda x: x.get('total_plays', 0), reverse=True)[:n]
+
+    return [
+        {
+            'song': s['song'],
+            'artist': s['artist'],
+            'total_plays': s['total_plays'],
+            'album_art': find_album_art(s.get('album', ''), album_art_dir)
+        }
+        for s in sorted_songs
+    ]
+
+def get_total_listening_time(
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
+    start_date: Optional[int] = None,
+    end_date: Optional[int] = None,
+    stats_data: Optional[List[dict]] = None
+) -> int:
+    """Calculates total listening time in minutes.
+
+    Args:
+        db_type: the type of database being used
+        start_date: filter plays from this unix timestamp onwards
+        end_date: filter plays up to this unix timestamp
+        stats_data: pre-loaded stats data. If not provided,
+            will load from database
+
+    Returns:
+        int: total listening time in minutes
+    """
+    # checks
+    if db_type != DB_TYPE.LOCAL:
+        raise NotImplementedError
+
+    # setup
+    stats = stats_data if stats_data is not None else load_stats_from_db(
+        db_type, start_date=start_date, end_date=end_date
+    )
+    if not stats:
+        return 0
+
+    # sum all elapsed time
+    total_ms = sum(s.get('total_elapsed_ms', 0) for s in stats)
+
+    return total_ms // 60000
 

@@ -20,7 +20,7 @@ from .schema import (
 # LOG PARSER
 #--------------------------------------------
 def _init_db(
-    db_type: DB_TYPE,
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None
 ) -> None:
     """Creates all schema tables and indices if they don't exist.
@@ -52,7 +52,7 @@ def _init_db(
 def _batch_add_to_db(
     songs_batch: List[dict],
     plays_batch: List[dict],
-    db_type: DB_TYPE,
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None
 ) -> None:
     """Adds batches of songs and plays to the database.
@@ -132,7 +132,7 @@ def _batch_add_to_db(
     
 def _get_metadata_timestamp(
     key: str,
-    db_type: DB_TYPE,
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None,
 ) -> int:
     """Gets a timestamp value from the processing_metadata table.
@@ -167,7 +167,7 @@ def _get_metadata_timestamp(
 def _set_metadata_timestamp(
     key: str,
     timestamp: int,
-    db_type: DB_TYPE,
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None
 ) -> None:
     """Sets a timestamp value in the processing_metadata table.
@@ -195,7 +195,7 @@ def _set_metadata_timestamp(
     conn.commit()
     
 def _get_songs_from_db_batched(
-    db_type: DB_TYPE,
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None,
     batch_size: int = BATCH_SIZE * 2
 ):
@@ -235,7 +235,7 @@ def _update_song_metadata(
     artist: str,
     album: str,
     update_fields: Dict[str, str],
-    db_type: DB_TYPE,
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None
 ) -> None:
     """Update song metadata in the database.
@@ -272,7 +272,7 @@ def _update_song_metadata(
     conn.commit()
         
 def _get_songs_with_genres_batched(
-    db_type: DB_TYPE,
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None,
     batch_size: int = BATCH_SIZE * 2
 ):
@@ -311,7 +311,7 @@ def _get_songs_with_genres_batched(
         ]
 
 def _get_existing_song_keys(
-    db_type: DB_TYPE,
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None
 ) -> set:
     """Returns a set of 'song:artist' keys for all songs in the database.
@@ -337,7 +337,7 @@ def _get_existing_song_keys(
 
 def _batch_update_genres(
     updates: List[Tuple[str, str, str]],
-    db_type: DB_TYPE,
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None
 ) -> None:
     """Batch update genres for multiple songs
@@ -370,7 +370,7 @@ def _batch_update_genres(
 # APP
 #--------------------------------------------
 def _query_song_metadata(
-    db_type: DB_TYPE,
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None,
     filters: Optional[Dict] = None
 ) -> Dict[Tuple[str, str], dict]:
@@ -439,7 +439,7 @@ def _query_song_metadata(
     return result
 
 def _aggregate_play_stats(
-    db_type: DB_TYPE,
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None,
     start_date: Optional[int] = None,
     end_date: Optional[int] = None
@@ -497,7 +497,7 @@ def _aggregate_play_stats(
     }
 
 def _load_combined_stats(
-    db_type: DB_TYPE,
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None,
     start_date: Optional[int] = None,
     end_date: Optional[int] = None,
@@ -550,7 +550,7 @@ def _make_db_accessories(db_path: pathlib.Path = DEFAULT_DB_PATH) -> tuple:
         return ()
 
 def is_populated(
-    db_type: DB_TYPE,
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_path: pathlib.Path = DEFAULT_DB_PATH
 ) -> bool:
     """Checks if the database containes data

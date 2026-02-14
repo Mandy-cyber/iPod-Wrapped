@@ -1,10 +1,11 @@
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Gtk, GLib, Adw
+from gi.repository import Gtk, GLib, Adw # type: ignore
 
 from backend.helpers import get_all_album_metadata
 from backend.db import is_populated
+from backend.constants import DB_TYPE
 from frontend.constants import DEFAULT_ALBUM_IMAGE_SIZE
 from ..widgets.album_button import create_album_button
 

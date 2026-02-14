@@ -24,10 +24,9 @@ def display_genre_songs(
     total_elapsed_ms: int = genre_info["total_elapsed_ms"]
     total_mins = total_elapsed_ms // 60000
 
-    # choose random cover art
-    genre_art: str = ""
-    while genre_art == "" or genre_art.endswith("missing_album_cover.jpg"):
-        genre_art = random.choice(songs)["art_path"]
+    # choose random cover art (prefer real art over placeholder)
+    art_paths = [s["art_path"] for s in songs if not s["art_path"].endswith("missing_album_cover.jpg")]
+    genre_art = random.choice(art_paths) if art_paths else songs[0]["art_path"]
 
     # header box: image on left, text on right
     header_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)

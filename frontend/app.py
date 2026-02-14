@@ -116,11 +116,20 @@ class MainWindow(Adw.ApplicationWindow):
         main_box.append(self.error_banner)
         main_box.append(self.success_banner)
 
-    def refresh_all_pages(self) -> None:
-        """Refresh all pages after data has been updated"""
-        for page in (self.genres_page, self.albums_page, self.songs_page, self.wrapped_page):
-            if hasattr(page, 'refresh'):
-                page.refresh()
+    def refresh_all_pages(self, done_callback=None) -> None:
+        """Refresh all pages, yielding to the main loop between each"""
+        pages = [self.albums_page, self.genres_page, self.songs_page, self.wrapped_page]
+        pages = [p for p in pages if hasattr(p, 'refresh')]
+
+        def refresh_next(remaining):
+            if remaining:
+                remaining[0].refresh()
+                GLib.idle_add(refresh_next, remaining[1:])
+            elif done_callback:
+                done_callback()
+            return False
+
+        GLib.idle_add(refresh_next, pages)
 
     def toggle_bottom_bar(self) -> None:
         """Toggle between collapsed and expanded bottom bar"""
@@ -153,32 +162,23 @@ class iPodWrappedApp(Adw.Application):
         win = MainWindow(self)
         win.present()
 
-
 def setup_logging():
-    """redirect stdout/stderr to log file"""
+    """Redirect stdout/stderr to a central log file"""
     try:
-        if hasattr(sys, '_MEIPASS'):
-            log_dir = pathlib.Path(sys.executable).parent
-        else:
-            log_dir = pathlib.Path(__file__).parent.parent / "storage"
-
+        # setup log file
+        log_dir = pathlib.Path(__file__).parent.parent
         log_dir.mkdir(parents=True, exist_ok=True)
         log_file = log_dir / "ipod_wrapped.log"
 
+        # setup redirects
         log_handle = open(log_file, 'a', buffering=1)
         sys.stdout = log_handle
         sys.stderr = log_handle
 
+        # print helpful metadata
         print(f"\n\n{'='*60}")
         print(f"log session started at {datetime.now()}")
         print(f"python version: {sys.version}")
-        print(f"executable: {sys.executable}")
-
-        if hasattr(sys, '_MEIPASS'):
-            print(f"_MEIPASS: {sys._MEIPASS}")
-            print(f"GI_TYPELIB_PATH: {os.environ.get('GI_TYPELIB_PATH', 'NOT SET')}")
-            print(f"XDG_DATA_DIRS: {os.environ.get('XDG_DATA_DIRS', 'NOT SET')}")
-            print(f"GSETTINGS_SCHEMA_DIR: {os.environ.get('GSETTINGS_SCHEMA_DIR', 'NOT SET')}")
 
         print(f"{'='*60}\n")
 
