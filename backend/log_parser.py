@@ -136,7 +136,32 @@ class LogParser:
             bool: True if valid, False otherwise
         """
         return any(filename.endswith(ext) for ext in SONG_EXTENSIONS)
-    
+
+    def _is_corrupted_metadata(self, text: str) -> bool:
+        """Checks if text looks like corrupted log data
+
+        Args:
+            text (str): the text to check
+
+        Returns:
+            bool: True if corrupted, False otherwise
+        """
+        return ':' in text or text.isdigit() or len(text) == 0
+
+    def _fix_explicit_label(self, name: str) -> str:
+        """Repairs an album/song name whose '(Explicit)' tag got truncated
+        by the rockbox log (e.g. '... (Exp' -> '... (Explicit)')
+
+        Args:
+            name (str): the name to fix
+
+        Returns:
+            str: the fixed name
+        """
+        if '(Exp' in name:
+            name = f"{name.split(' (Exp')[0]} (Explicit)"
+        return name
+
     def _clean_song(self, song: str) -> str:
         """Attempts to properly format the song title, removing
         unnecessary info
@@ -161,8 +186,8 @@ class LogParser:
             if prefix.isdigit() or re.match(r'^\d+-\d+$', prefix):
                 song_wout_ext = parts[1]
 
-        return song_wout_ext.strip()
-    
+        return self._fix_explicit_label(song_wout_ext.strip())
+
     def _extract_song_from_filename(self, track_filename: str) -> str:
         """Extracts song title from track filename
 
@@ -219,7 +244,7 @@ class LogParser:
                 if ' - ' in track_filename:
                     parts = track_filename.split(' - ')
                     artist = parts[0].strip()
-                    album = parts[1].strip() if len(parts) >= 3 else "Unknown Album"
+                    album = self._fix_explicit_label(parts[1].strip()) if len(parts) >= 3 else "Unknown Album"
                 else:
                     artist, album = "Unknown Artist", "Unknown Album"
                     
@@ -238,16 +263,19 @@ class LogParser:
                     # "Artist - Album" format
                     parts = folder_name.split(' - ', 1)
                     artist = parts[0].strip()
-                    album = parts[1].strip()
+                    album = self._fix_explicit_label(parts[1].strip())
                 else:
                     artist = album = folder_name
             else:
                 # (/Music/Artist/Album/Track.ext) - the golden lovely structure
                 artist = adjusted_sections[0].strip()
-                album = adjusted_sections[1].strip()
-            
+                album = self._fix_explicit_label(adjusted_sections[1].strip())
+
+            if self._is_corrupted_metadata(artist):
+                raise ValueError(f"Artist looks corrupted: {artist}")
+
             song = self._extract_song_from_filename(track_filename)
-            
+
             if not song or song.lower() in SONG_EXTENSIONS:
                 raise ValueError(f"Invalid song title: {song}")
             
@@ -259,7 +287,7 @@ class LogParser:
                 raise ValueError(f"Path doesn't have enough sections: {path}")
             
             artist = path_sections[2].strip()
-            album = path_sections[3].strip()
+            album = self._fix_explicit_label(path_sections[3].strip())
             song = path_sections[4].split('-')[1]
             return album, artist, song
     
