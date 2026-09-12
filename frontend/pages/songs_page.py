@@ -4,7 +4,6 @@ from gi.repository import Gtk, GLib, Gio
 
 from backend.helpers import get_all_songs_metadata, ms_to_mmss
 from backend.db import is_populated
-from frontend.constants import DEFAULT_SONG_INFO_IMAGE_SIZE
 from ..widgets.songs_table import create_song_store, create_song_selection_model, create_songs_table, Song
 from ..widgets.song_info import display_song_info
 
@@ -17,7 +16,6 @@ class SongsPage(Gtk.Box):
         # setup
         self.toggle_bottom_bar = toggle_bottom_bar_callback
         self.selected_song_index = None
-        self.song_image_size = DEFAULT_SONG_INFO_IMAGE_SIZE
 
         self.add_css_class('page-area')
         self.add_css_class('songs-page')
@@ -115,7 +113,7 @@ class SongsPage(Gtk.Box):
                 child = self.song_info_box.get_first_child()
 
             # rebuild
-            song_info_widget = display_song_info(song_data, image_size=self.song_image_size, window=self.get_root())
+            song_info_widget = display_song_info(song_data, window=self.get_root())
             self.song_info_box.append(song_info_widget)
             self.song_info_box.set_visible(True)
 

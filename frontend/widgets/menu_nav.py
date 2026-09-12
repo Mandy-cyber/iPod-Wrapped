@@ -7,6 +7,13 @@ from gi.repository import Gtk, Adw, GLib
 from .sync_box import create_sync_box_widgets
 from .settings import create_settings_dialog
 
+# TODO: nav icons (menu/start/settings/about) still look small/uncentered
+# despite bigger -gtk-icon-size + forcing halign=CENTER here - unresolved
+def _center_icon(button: Gtk.Button) -> None:
+    icon = button.get_first_child()
+    if icon is not None:
+        icon.set_halign(Gtk.Align.CENTER)
+
 def create_menu_nav(overlay: Gtk.Overlay, window: Gtk.ApplicationWindow,
                     error_banner: Optional[Adw.Banner] = None, success_banner: Optional[Adw.Banner] = None,
                     refresh_callback: Optional[Callable] = None) -> Tuple[Gtk.Button, Callable]:
@@ -24,6 +31,7 @@ def create_menu_nav(overlay: Gtk.Overlay, window: Gtk.ApplicationWindow,
     menu_btn.add_css_class('flat')
     menu_btn.add_css_class('circular')
     menu_btn.add_css_class('nav-menu-icon')
+    _center_icon(menu_btn)
     menu_btn.set_can_focus(False)
     menu_btn.set_halign(Gtk.Align.END)
     menu_btn.set_valign(Gtk.Align.END)
@@ -66,6 +74,7 @@ def _create_extended_menu_nav(window: Gtk.ApplicationWindow,
     start_btn.add_css_class('flat')
     start_btn.add_css_class('circular')
     start_btn.add_css_class('nav-start-icon')
+    _center_icon(start_btn)
     start_btn.set_can_focus(False)
     start_btn.connect('clicked', lambda btn: _open_start_wrapped_dialog(window, error_banner, success_banner, refresh_callback, revealer))
     btn_box.append(start_btn)
@@ -76,6 +85,7 @@ def _create_extended_menu_nav(window: Gtk.ApplicationWindow,
     settings_btn.add_css_class('flat')
     settings_btn.add_css_class('circular')
     settings_btn.add_css_class('nav-settings-icon')
+    _center_icon(settings_btn)
     settings_btn.set_can_focus(False)
     settings_btn.connect('clicked', lambda btn: _open_settings_dialog(window, error_banner, success_banner, revealer))
     btn_box.append(settings_btn)
@@ -86,6 +96,7 @@ def _create_extended_menu_nav(window: Gtk.ApplicationWindow,
     about_btn.add_css_class('flat')
     about_btn.add_css_class('circular')
     about_btn.add_css_class('nav-about-icon')
+    _center_icon(about_btn)
     about_btn.set_can_focus(False)
     about_btn.connect('clicked', lambda btn: _open_about_dialog(window, revealer))
     btn_box.append(about_btn)

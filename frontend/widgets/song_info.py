@@ -3,40 +3,39 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 from gi.repository import Gtk, GLib, Adw
 
-from frontend.constants import DEFAULT_SONG_INFO_IMAGE_SIZE
+from frontend.constants import SONG_INFO_IMAGE_MIN_SIZE, SONG_INFO_IMAGE_MAX_SIZE, SONG_INFO_MIN_TEXT_WIDTH
+from .responsive_square import SquareBox, ImageTextRow
 
-def display_song_info(song_info: dict, image_size: int = DEFAULT_SONG_INFO_IMAGE_SIZE, window=None) -> Gtk.Box:
+def display_song_info(song_info: dict, window=None) -> Gtk.Widget:
     """Displays info and the cover art for the song
 
     Args:
         song_info (dict): The info to display about the song
-        image_size (int): Pixel size for the cover art image
         window (Gtk.Window): Parent window for dialogs
 
     Returns:
-        Gtk.Box: The box with the display
+        Gtk.Widget: The row with the display
     """
     # setup
     title, artist, album, duration, metadata = song_info.values()
     genres, art_path, total_elapsed_ms, total_plays = metadata.values()
     total_mins = total_elapsed_ms // 60000
 
-    # header box: image on left, text on right
-    header_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-    header_box.set_halign(Gtk.Align.START)
-    header_box.add_css_class('song-header-box')
-
-    # left side: cover image
-    image = Gtk.Image()
-    image.set_from_file(art_path)
-    image.set_pixel_size(image_size)
+    # left side: cover image, grows with available width up to a cap
+    picture = Gtk.Picture.new_for_filename(art_path)
+    picture.set_content_fit(Gtk.ContentFit.CONTAIN)
+    image = SquareBox(SONG_INFO_IMAGE_MIN_SIZE, SONG_INFO_IMAGE_MAX_SIZE, picture)
     image.add_css_class('song-page-image')
-    header_box.append(image)
 
     # right side: text
     text_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
     text_box.set_valign(Gtk.Align.CENTER)
-    header_box.append(text_box)
+
+    header_box = ImageTextRow(
+        SONG_INFO_IMAGE_MIN_SIZE, SONG_INFO_IMAGE_MAX_SIZE, 12, SONG_INFO_MIN_TEXT_WIDTH,
+        image, text_box
+    )
+    header_box.add_css_class('song-header-box')
 
     # title, album, artist
     items = {

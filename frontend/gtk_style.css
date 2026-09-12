@@ -124,6 +124,9 @@ windowcontrols button image {
     border-radius: 3% 3% 0% 0%;
 }
 
+.songs-table-cell { font-size: 12px; }
+.songs-table header button { font-size: 12px; }
+
 columnview row:selected,
 columnview row:selected:hover {
     background-color: #923a78;
@@ -236,6 +239,10 @@ headerbar viewswitcher label {
     padding: 5px;
 }
 
+.settings-box button,
+.settings-box entry,
+.settings-box label { font-size: 12px; }
+
 .start-wrapped-title,
 .settings-title {
     font-weight: 500;
@@ -273,6 +280,7 @@ headerbar viewswitcher label {
 .settings-save-btn {
     margin-top: 15px;
     margin-bottom: 15px;
+    font-size: 11px;
 }
 
 .start-wrapped-warning {
@@ -304,8 +312,9 @@ headerbar viewswitcher label {
 .nav-start-icon,
 .nav-settings-icon {
     background-color: #2a2a2e;
-    min-width: 33px;
-    min-height: 33px;
+    min-width: 44px;
+    min-height: 44px;
+    -gtk-icon-size: 24px;
 }
 
 .nav-menu-icon:hover,
@@ -335,6 +344,11 @@ headerbar viewswitcher label {
 .stats-pg-filters {
     padding: 15px 20px;
 }
+
+.stats-pg-filters button,
+.stats-pg-filters entry,
+.stats-pg-filters dropdown,
+.stats-pg-filters spinbutton { font-size: 12px; }
 
 .stats-filter-box {
     margin-bottom: 15px;
@@ -516,100 +530,277 @@ headerbar viewswitcher label {
     color: #3a3a3e;
 }
 
-/* ===== RESPONSIVE SCALING: MEDIUM TIER (750-1100px) ===== */
-.scale-medium .album-name-label { font-size: 13px; }
-.scale-medium .album-artist-label { font-size: 12px; }
-.scale-medium .genre-title-label { font-size: 21px; }
-.scale-medium .genre-song-text { font-size: 12px; }
-.scale-medium .genre-stats-label { font-size: 13px; }
-.scale-medium .song-page-title-label { font-size: 26px; }
-.scale-medium .song-page-album-label { font-size: 18px; }
-.scale-medium .song-page-artist-label { font-size: 13px; }
-.scale-medium .song-page-stats-label { font-size: 13px; }
-.scale-medium .song-page-genres-label { font-size: 13px; }
-.scale-medium headerbar viewswitcher button { font-size: 10px; min-height: 23px; min-width: 52px; }
-.scale-medium .start-wrapped-title,
-.scale-medium .settings-title { font-size: 23px; }
-.scale-medium .start-wrapped-subtitle,
-.scale-medium .settings-subtitle { font-size: 18px; }
-.scale-medium .start-wrapped-explainer,
-.scale-medium .settings-explainer { font-size: 14px; }
-.scale-medium .settings-status { font-size: 18px; }
-.scale-medium .stats-filter-label { font-size: 14px; }
-.scale-medium .stats-filter-box-title { font-size: 23px; }
-.scale-medium .stats-bullet { font-size: 18px; }
-.scale-medium .stats-indiv-stat-box label { font-size: 16px; }
-.scale-medium .songs-table-cell { font-size: 14px; }
-.scale-medium .songs-table header button { font-size: 14px; }
-.scale-medium .genre-tag { font-size: 12px; }
-.scale-medium .stats-pg-filters button { font-size: 14px; }
-.scale-medium .stats-pg-filters entry { font-size: 14px; }
-.scale-medium .stats-pg-filters dropdown { font-size: 14px; }
-.scale-medium .stats-pg-filters spinbutton { font-size: 14px; }
-.scale-medium .start-wrapped-btn { font-size: 14px; }
-.scale-medium .settings-box button { font-size: 14px; }
-.scale-medium .settings-box entry { font-size: 14px; }
-.scale-medium .settings-box label { font-size: 14px; }
-.scale-medium .stats-pg-generate-btn { font-size: 14px; min-height: 40px; }
-.scale-medium .nav-menu-icon,
-.scale-medium .nav-start-icon,
-.scale-medium .nav-settings-icon,
-.scale-medium .nav-about-icon { min-width: 43px; min-height: 43px; -gtk-icon-size: 13px; }
-.scale-medium .bottom-bar-collapse-btn { min-width: 21px; min-height: 21px; }
-.scale-medium .stats-visual-page-title { font-size: 21px; }
-.scale-medium .summary-column-title { font-size: 18px; }
-.scale-medium .summary-list-item { font-size: 14px; }
-.scale-medium .summary-mins-label { font-size: 14px; }
-.scale-medium .summary-mins-value { font-size: 34px; }
-.scale-medium .top-x-item-num { font-size: 26px; }
-.scale-medium .top-x-item-value { font-size: 16px; }
-.scale-medium .top-x-item-artist { font-size: 13px; }
+/* RESPONSIVE FONT SCALING - tiers set in constants.py, applied via Adw.Breakpoint in app.py */
+/* scale-2 is the reference tier (1.0x, matches base rules), so it's skipped here */
+.scale-0 .album-name-label { font-size: 8px; }
+.scale-0 .album-artist-label { font-size: 8px; }
+.scale-0 .genre-title-label { font-size: 14px; }
+.scale-0 .genre-song-text { font-size: 8px; }
+.scale-0 .genre-stats-label { font-size: 8px; }
+.scale-0 .genre-tag { font-size: 9px; }
+.scale-0 .song-page-title-label { font-size: 17px; }
+.scale-0 .song-page-album-label { font-size: 12px; }
+.scale-0 .song-page-artist-label { font-size: 9px; }
+.scale-0 .song-page-stats-label { font-size: 9px; }
+.scale-0 .song-page-genres-label { font-size: 9px; }
+.scale-0 .stats-filter-label { font-size: 9px; }
+.scale-0 .stats-filter-box-title { font-size: 15px; }
+.scale-0 .stats-bullet { font-size: 12px; }
+.scale-0 .stats-indiv-stat-box label { font-size: 10px; }
+.scale-0 .start-wrapped-title,
+.scale-0 .settings-title { font-size: 15px; }
+.scale-0 .start-wrapped-subtitle,
+.scale-0 .settings-subtitle { font-size: 12px; }
+.scale-0 .start-wrapped-explainer,
+.scale-0 .settings-explainer { font-size: 9px; }
+.scale-0 .settings-status { font-size: 12px; }
+.scale-0 headerbar viewswitcher button { font-size: 7px; min-height: 15px; min-width: 34px; }
+.scale-0 .songs-table-cell { font-size: 10px; }
+.scale-0 .songs-table header button { font-size: 10px; }
+.scale-0 .stats-pg-filters button,
+.scale-0 .stats-pg-filters entry,
+.scale-0 .stats-pg-filters dropdown,
+.scale-0 .stats-pg-filters spinbutton { font-size: 10px; }
+.scale-0 .settings-box button,
+.scale-0 .settings-box entry,
+.scale-0 .settings-box label { font-size: 10px; }
+.scale-0 .start-wrapped-btn { font-size: 9px; }
+/* ===== RESPONSIVE SCALING TIER 1 (factor 0.92x) ===== */
+.scale-1 .album-name-label { font-size: 9px; }
+.scale-1 .album-artist-label { font-size: 8px; }
+.scale-1 .genre-title-label { font-size: 15px; }
+.scale-1 .genre-song-text { font-size: 8px; }
+.scale-1 .genre-stats-label { font-size: 9px; }
+.scale-1 .genre-tag { font-size: 10px; }
+.scale-1 .song-page-title-label { font-size: 18px; }
+.scale-1 .song-page-album-label { font-size: 13px; }
+.scale-1 .song-page-artist-label { font-size: 10px; }
+.scale-1 .song-page-stats-label { font-size: 10px; }
+.scale-1 .song-page-genres-label { font-size: 10px; }
+.scale-1 .stats-filter-label { font-size: 10px; }
+.scale-1 .stats-filter-box-title { font-size: 17px; }
+.scale-1 .stats-bullet { font-size: 13px; }
+.scale-1 .stats-indiv-stat-box label { font-size: 11px; }
+.scale-1 .start-wrapped-title,
+.scale-1 .settings-title { font-size: 17px; }
+.scale-1 .start-wrapped-subtitle,
+.scale-1 .settings-subtitle { font-size: 13px; }
+.scale-1 .start-wrapped-explainer,
+.scale-1 .settings-explainer { font-size: 10px; }
+.scale-1 .settings-status { font-size: 13px; }
+.scale-1 headerbar viewswitcher button { font-size: 7px; min-height: 17px; min-width: 37px; }
+.scale-1 .songs-table-cell { font-size: 11px; }
+.scale-1 .songs-table header button { font-size: 11px; }
+.scale-1 .stats-pg-filters button,
+.scale-1 .stats-pg-filters entry,
+.scale-1 .stats-pg-filters dropdown,
+.scale-1 .stats-pg-filters spinbutton { font-size: 11px; }
+.scale-1 .settings-box button,
+.scale-1 .settings-box entry,
+.scale-1 .settings-box label { font-size: 11px; }
+.scale-1 .start-wrapped-btn { font-size: 10px; }
+/* ===== RESPONSIVE SCALING TIER 3 (factor 1.12x) ===== */
+.scale-3 .album-name-label { font-size: 11px; }
+.scale-3 .album-artist-label { font-size: 10px; }
+.scale-3 .genre-title-label { font-size: 18px; }
+.scale-3 .genre-song-text { font-size: 10px; }
+.scale-3 .genre-stats-label { font-size: 11px; }
+.scale-3 .genre-tag { font-size: 12px; }
+.scale-3 .song-page-title-label { font-size: 22px; }
+.scale-3 .song-page-album-label { font-size: 16px; }
+.scale-3 .song-page-artist-label { font-size: 12px; }
+.scale-3 .song-page-stats-label { font-size: 12px; }
+.scale-3 .song-page-genres-label { font-size: 12px; }
+.scale-3 .stats-filter-label { font-size: 12px; }
+.scale-3 .stats-filter-box-title { font-size: 20px; }
+.scale-3 .stats-bullet { font-size: 16px; }
+.scale-3 .stats-indiv-stat-box label { font-size: 13px; }
+.scale-3 .start-wrapped-title,
+.scale-3 .settings-title { font-size: 20px; }
+.scale-3 .start-wrapped-subtitle,
+.scale-3 .settings-subtitle { font-size: 16px; }
+.scale-3 .start-wrapped-explainer,
+.scale-3 .settings-explainer { font-size: 12px; }
+.scale-3 .settings-status { font-size: 16px; }
+.scale-3 headerbar viewswitcher button { font-size: 9px; min-height: 20px; min-width: 45px; }
+.scale-3 .songs-table-cell { font-size: 13px; }
+.scale-3 .songs-table header button { font-size: 13px; }
+.scale-3 .stats-pg-filters button,
+.scale-3 .stats-pg-filters entry,
+.scale-3 .stats-pg-filters dropdown,
+.scale-3 .stats-pg-filters spinbutton { font-size: 13px; }
+.scale-3 .settings-box button,
+.scale-3 .settings-box entry,
+.scale-3 .settings-box label { font-size: 13px; }
+.scale-3 .start-wrapped-btn { font-size: 12px; }
+/* ===== RESPONSIVE SCALING TIER 4 (factor 1.28x) ===== */
+.scale-4 .album-name-label { font-size: 13px; }
+.scale-4 .album-artist-label { font-size: 12px; }
+.scale-4 .genre-title-label { font-size: 20px; }
+.scale-4 .genre-song-text { font-size: 12px; }
+.scale-4 .genre-stats-label { font-size: 13px; }
+.scale-4 .genre-tag { font-size: 14px; }
+.scale-4 .song-page-title-label { font-size: 26px; }
+.scale-4 .song-page-album-label { font-size: 18px; }
+.scale-4 .song-page-artist-label { font-size: 14px; }
+.scale-4 .song-page-stats-label { font-size: 14px; }
+.scale-4 .song-page-genres-label { font-size: 14px; }
+.scale-4 .stats-filter-label { font-size: 14px; }
+.scale-4 .stats-filter-box-title { font-size: 23px; }
+.scale-4 .stats-bullet { font-size: 18px; }
+.scale-4 .stats-indiv-stat-box label { font-size: 15px; }
+.scale-4 .start-wrapped-title,
+.scale-4 .settings-title { font-size: 23px; }
+.scale-4 .start-wrapped-subtitle,
+.scale-4 .settings-subtitle { font-size: 18px; }
+.scale-4 .start-wrapped-explainer,
+.scale-4 .settings-explainer { font-size: 14px; }
+.scale-4 .settings-status { font-size: 18px; }
+.scale-4 headerbar viewswitcher button { font-size: 10px; min-height: 23px; min-width: 51px; }
+.scale-4 .songs-table-cell { font-size: 15px; }
+.scale-4 .songs-table header button { font-size: 15px; }
+.scale-4 .stats-pg-filters button,
+.scale-4 .stats-pg-filters entry,
+.scale-4 .stats-pg-filters dropdown,
+.scale-4 .stats-pg-filters spinbutton { font-size: 15px; }
+.scale-4 .settings-box button,
+.scale-4 .settings-box entry,
+.scale-4 .settings-box label { font-size: 15px; }
+.scale-4 .start-wrapped-btn { font-size: 14px; }
+/* ===== RESPONSIVE SCALING TIER 5 (factor 1.48x) ===== */
+.scale-5 .album-name-label { font-size: 15px; }
+.scale-5 .album-artist-label { font-size: 13px; }
+.scale-5 .genre-title-label { font-size: 24px; }
+.scale-5 .genre-song-text { font-size: 13px; }
+.scale-5 .genre-stats-label { font-size: 15px; }
+.scale-5 .genre-tag { font-size: 16px; }
+.scale-5 .song-page-title-label { font-size: 30px; }
+.scale-5 .song-page-album-label { font-size: 21px; }
+.scale-5 .song-page-artist-label { font-size: 16px; }
+.scale-5 .song-page-stats-label { font-size: 16px; }
+.scale-5 .song-page-genres-label { font-size: 16px; }
+.scale-5 .stats-filter-label { font-size: 16px; }
+.scale-5 .stats-filter-box-title { font-size: 27px; }
+.scale-5 .stats-bullet { font-size: 21px; }
+.scale-5 .stats-indiv-stat-box label { font-size: 18px; }
+.scale-5 .start-wrapped-title,
+.scale-5 .settings-title { font-size: 27px; }
+.scale-5 .start-wrapped-subtitle,
+.scale-5 .settings-subtitle { font-size: 21px; }
+.scale-5 .start-wrapped-explainer,
+.scale-5 .settings-explainer { font-size: 16px; }
+.scale-5 .settings-status { font-size: 21px; }
+.scale-5 headerbar viewswitcher button { font-size: 12px; min-height: 27px; min-width: 59px; }
+.scale-5 .songs-table-cell { font-size: 18px; }
+.scale-5 .songs-table header button { font-size: 18px; }
+.scale-5 .stats-pg-filters button,
+.scale-5 .stats-pg-filters entry,
+.scale-5 .stats-pg-filters dropdown,
+.scale-5 .stats-pg-filters spinbutton { font-size: 18px; }
+.scale-5 .settings-box button,
+.scale-5 .settings-box entry,
+.scale-5 .settings-box label { font-size: 18px; }
+.scale-5 .start-wrapped-btn { font-size: 16px; }
+/* ===== RESPONSIVE SCALING TIER 6 (factor 1.72x) ===== */
+.scale-6 .album-name-label { font-size: 17px; }
+.scale-6 .album-artist-label { font-size: 15px; }
+.scale-6 .genre-title-label { font-size: 28px; }
+.scale-6 .genre-song-text { font-size: 15px; }
+.scale-6 .genre-stats-label { font-size: 17px; }
+.scale-6 .genre-tag { font-size: 19px; }
+.scale-6 .song-page-title-label { font-size: 34px; }
+.scale-6 .song-page-album-label { font-size: 24px; }
+.scale-6 .song-page-artist-label { font-size: 19px; }
+.scale-6 .song-page-stats-label { font-size: 19px; }
+.scale-6 .song-page-genres-label { font-size: 19px; }
+.scale-6 .stats-filter-label { font-size: 19px; }
+.scale-6 .stats-filter-box-title { font-size: 31px; }
+.scale-6 .stats-bullet { font-size: 24px; }
+.scale-6 .stats-indiv-stat-box label { font-size: 21px; }
+.scale-6 .start-wrapped-title,
+.scale-6 .settings-title { font-size: 31px; }
+.scale-6 .start-wrapped-subtitle,
+.scale-6 .settings-subtitle { font-size: 24px; }
+.scale-6 .start-wrapped-explainer,
+.scale-6 .settings-explainer { font-size: 19px; }
+.scale-6 .settings-status { font-size: 24px; }
+.scale-6 headerbar viewswitcher button { font-size: 14px; min-height: 31px; min-width: 69px; }
+.scale-6 .songs-table-cell { font-size: 21px; }
+.scale-6 .songs-table header button { font-size: 21px; }
+.scale-6 .stats-pg-filters button,
+.scale-6 .stats-pg-filters entry,
+.scale-6 .stats-pg-filters dropdown,
+.scale-6 .stats-pg-filters spinbutton { font-size: 21px; }
+.scale-6 .settings-box button,
+.scale-6 .settings-box entry,
+.scale-6 .settings-box label { font-size: 21px; }
+.scale-6 .start-wrapped-btn { font-size: 19px; }
+/* ===== RESPONSIVE SCALING TIER 7 (factor 2.0x) ===== */
+.scale-7 .album-name-label { font-size: 20px; }
+.scale-7 .album-artist-label { font-size: 18px; }
+.scale-7 .genre-title-label { font-size: 32px; }
+.scale-7 .genre-song-text { font-size: 18px; }
+.scale-7 .genre-stats-label { font-size: 20px; }
+.scale-7 .genre-tag { font-size: 22px; }
+.scale-7 .song-page-title-label { font-size: 40px; }
+.scale-7 .song-page-album-label { font-size: 28px; }
+.scale-7 .song-page-artist-label { font-size: 22px; }
+.scale-7 .song-page-stats-label { font-size: 22px; }
+.scale-7 .song-page-genres-label { font-size: 22px; }
+.scale-7 .stats-filter-label { font-size: 22px; }
+.scale-7 .stats-filter-box-title { font-size: 36px; }
+.scale-7 .stats-bullet { font-size: 28px; }
+.scale-7 .stats-indiv-stat-box label { font-size: 24px; }
+.scale-7 .start-wrapped-title,
+.scale-7 .settings-title { font-size: 36px; }
+.scale-7 .start-wrapped-subtitle,
+.scale-7 .settings-subtitle { font-size: 28px; }
+.scale-7 .start-wrapped-explainer,
+.scale-7 .settings-explainer { font-size: 22px; }
+.scale-7 .settings-status { font-size: 28px; }
+.scale-7 headerbar viewswitcher button { font-size: 16px; min-height: 36px; min-width: 80px; }
+.scale-7 .songs-table-cell { font-size: 24px; }
+.scale-7 .songs-table header button { font-size: 24px; }
+.scale-7 .stats-pg-filters button,
+.scale-7 .stats-pg-filters entry,
+.scale-7 .stats-pg-filters dropdown,
+.scale-7 .stats-pg-filters spinbutton { font-size: 24px; }
+.scale-7 .settings-box button,
+.scale-7 .settings-box entry,
+.scale-7 .settings-box label { font-size: 24px; }
+.scale-7 .start-wrapped-btn { font-size: 22px; }
+/* ===== RESPONSIVE SCALING TIER 8 (factor 2.3x) ===== */
+.scale-8 .album-name-label { font-size: 23px; }
+.scale-8 .album-artist-label { font-size: 21px; }
+.scale-8 .genre-title-label { font-size: 37px; }
+.scale-8 .genre-song-text { font-size: 21px; }
+.scale-8 .genre-stats-label { font-size: 23px; }
+.scale-8 .genre-tag { font-size: 25px; }
+.scale-8 .song-page-title-label { font-size: 46px; }
+.scale-8 .song-page-album-label { font-size: 32px; }
+.scale-8 .song-page-artist-label { font-size: 25px; }
+.scale-8 .song-page-stats-label { font-size: 25px; }
+.scale-8 .song-page-genres-label { font-size: 25px; }
+.scale-8 .stats-filter-label { font-size: 25px; }
+.scale-8 .stats-filter-box-title { font-size: 41px; }
+.scale-8 .stats-bullet { font-size: 32px; }
+.scale-8 .stats-indiv-stat-box label { font-size: 28px; }
+.scale-8 .start-wrapped-title,
+.scale-8 .settings-title { font-size: 41px; }
+.scale-8 .start-wrapped-subtitle,
+.scale-8 .settings-subtitle { font-size: 32px; }
+.scale-8 .start-wrapped-explainer,
+.scale-8 .settings-explainer { font-size: 25px; }
+.scale-8 .settings-status { font-size: 32px; }
+.scale-8 headerbar viewswitcher button { font-size: 18px; min-height: 41px; min-width: 92px; }
+.scale-8 .songs-table-cell { font-size: 28px; }
+.scale-8 .songs-table header button { font-size: 28px; }
+.scale-8 .stats-pg-filters button,
+.scale-8 .stats-pg-filters entry,
+.scale-8 .stats-pg-filters dropdown,
+.scale-8 .stats-pg-filters spinbutton { font-size: 28px; }
+.scale-8 .settings-box button,
+.scale-8 .settings-box entry,
+.scale-8 .settings-box label { font-size: 28px; }
+.scale-8 .start-wrapped-btn { font-size: 25px; }
 
-/* ===== RESPONSIVE SCALING: LARGE TIER (1100px+) ===== */
-.scale-large .album-name-label { font-size: 20px; }
-.scale-large .album-artist-label { font-size: 18px; }
-.scale-large .genre-title-label { font-size: 32px; }
-.scale-large .genre-song-text { font-size: 18px; }
-.scale-large .genre-stats-label { font-size: 20px; }
-.scale-large .song-page-title-label { font-size: 40px; }
-.scale-large .song-page-album-label { font-size: 28px; }
-.scale-large .song-page-artist-label { font-size: 20px; }
-.scale-large .song-page-stats-label { font-size: 20px; }
-.scale-large .song-page-genres-label { font-size: 20px; }
-.scale-large .songs-table-cell { font-size: 18px; }
-.scale-large .songs-table header button { font-size: 18px; }
-.scale-large .genre-tag { font-size: 16px; }
-.scale-large .stats-pg-filters button { font-size: 18px; }
-.scale-large .stats-pg-filters entry { font-size: 18px; }
-.scale-large .stats-pg-filters dropdown { font-size: 18px; }
-.scale-large .stats-pg-filters spinbutton { font-size: 18px; }
-.scale-large .start-wrapped-btn { font-size: 18px; }
-.scale-large .settings-box button { font-size: 18px; }
-.scale-large .settings-box entry { font-size: 18px; }
-.scale-large .settings-box label { font-size: 18px; }
-.scale-large .stats-pg-generate-btn { font-size: 18px; min-height: 50px; }
-.scale-large .nav-menu-icon,
-.scale-large .nav-start-icon,
-.scale-large .nav-settings-icon,
-.scale-large .nav-about-icon { min-width: 52px; min-height: 52px; -gtk-icon-size: 16px; }
-.scale-large .bottom-bar-collapse-btn { min-width: 26px; min-height: 26px; }
-.scale-large headerbar viewswitcher button { font-size: 16px; min-height: 36px; min-width: 80px; }
-.scale-large .start-wrapped-title,
-.scale-large .settings-title { font-size: 36px; }
-.scale-large .start-wrapped-subtitle,
-.scale-large .settings-subtitle { font-size: 28px; }
-.scale-large .start-wrapped-explainer,
-.scale-large .settings-explainer { font-size: 22px; }
-.scale-large .settings-status { font-size: 28px; }
-.scale-large .stats-filter-label { font-size: 22px; }
-.scale-large .stats-filter-box-title { font-size: 36px; }
-.scale-large .stats-bullet { font-size: 28px; }
-.scale-large .stats-indiv-stat-box label { font-size: 24px; }
-.scale-large .stats-visual-page-title { font-size: 32px; }
-.scale-large .summary-column-title { font-size: 28px; }
-.scale-large .summary-list-item { font-size: 22px; }
-.scale-large .summary-mins-label { font-size: 22px; }
-.scale-large .summary-mins-value { font-size: 52px; }
-.scale-large .top-x-item-num { font-size: 40px; }
-.scale-large .top-x-item-value { font-size: 24px; }
-.scale-large .top-x-item-artist { font-size: 20px; }

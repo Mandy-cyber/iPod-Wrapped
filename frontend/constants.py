@@ -1,7 +1,22 @@
 """Frontend-specific constants (UI sizing, etc.)"""
 
+# responsive font scaling (scale-0..scale-8, scale-2 = reference/no class)
+SCALE_WIDTH_BREAKPOINTS = [560, 640, 720, 820, 950, 1120, 1350, 1650]
+SCALE_TIER_FACTORS = {
+    0: 0.85,
+    1: 0.92,
+    3: 1.12,
+    4: 1.28,
+    5: 1.48,
+    6: 1.72,
+    7: 2.00,
+    8: 2.30,
+}
+
 # album page
-DEFAULT_ALBUM_IMAGE_SIZE = 120
+ALBUM_ART_TEXTURE_SIZE = 320
+ALBUM_ART_MIN_SIZE = 100
+ALBUM_ART_MAX_SIZE = 300
 
 # genre page
 DEFAULT_GENRE_TAG_SIZE = 80
@@ -10,4 +25,6 @@ DEFAULT_GENRE_HEADER_IMAGE_SIZE = 80
 DEFAULT_GENRE_SONG_IMAGE_SIZE = 35
 
 # song info
-DEFAULT_SONG_INFO_IMAGE_SIZE = 100
+SONG_INFO_IMAGE_MIN_SIZE = 100
+SONG_INFO_IMAGE_MAX_SIZE = 300
+SONG_INFO_MIN_TEXT_WIDTH = 180

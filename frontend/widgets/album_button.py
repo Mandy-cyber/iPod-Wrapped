@@ -7,38 +7,35 @@ gi.require_foreign('cairo')
 from gi.repository import Gtk, Gdk, Gio, Pango, GdkPixbuf, Adw, GLib
 
 from backend.helpers import get_all_songs_metadata, ms_to_mmss
-from frontend.constants import DEFAULT_SONG_INFO_IMAGE_SIZE
+from frontend.constants import ALBUM_ART_TEXTURE_SIZE, ALBUM_ART_MIN_SIZE, ALBUM_ART_MAX_SIZE
 from .songs_table import create_song_store, create_song_selection_model, create_songs_table, Song
 from .song_info import display_song_info
+from .responsive_square import SquareBox
 
-def create_album_button(album_info: dict, nav_view: Adw.NavigationView, image_size: int = 120) -> Gtk.Button:
+def create_album_button(album_info: dict, nav_view: Adw.NavigationView) -> Gtk.Button:
     """Creates a button with Album Art, Name, and Artist.
 
     Args:
         album_info (dict): Album metadata containing art, name, artist, genres, songs
         nav_view (Adw.NavigationView): Navigation view to push detail page onto
-        image_size (int): Size of the album art image
 
     Returns:
         Gtk.Button: The button with album art and info
     """
     art, name, artist, _, _ = album_info.values()
     button = Gtk.Button()
-
-    # setup
-    BUTTON_SIZE = image_size + 5
-    button.set_size_request(BUTTON_SIZE, BUTTON_SIZE)
-    button.set_hexpand(False)
-    button.set_vexpand(False)
     button.add_css_class('album-button')
 
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
     box.set_spacing(5)
 
-    # setup rounded image
-    texture = __round_image(art, image_size, 2)
+    texture = __round_image(art, ALBUM_ART_TEXTURE_SIZE, 5)
     picture = Gtk.Picture.new_for_paintable(texture)
-    picture.set_size_request(image_size, image_size)
+    picture.set_content_fit(Gtk.ContentFit.CONTAIN)
+
+    # keeps the art square while letting it grow with the window
+    art_frame = SquareBox(ALBUM_ART_MIN_SIZE, ALBUM_ART_MAX_SIZE, picture)
+    art_frame.set_hexpand(True)
 
     # setup labels (will truncate with '...')
     name_label = Gtk.Label(label=name)
@@ -54,7 +51,7 @@ def create_album_button(album_info: dict, nav_view: Adw.NavigationView, image_si
     artist_label.add_css_class('album-artist-label')
 
     # add widgets to box
-    box.append(picture)
+    box.append(art_frame)
     box.append(name_label)
     box.append(artist_label)
 
@@ -132,7 +129,7 @@ def _show_album_info(album_info: dict, nav_view: Adw.NavigationView) -> None:
                 song_info_box.remove(child)
                 child = song_info_box.get_first_child()
 
-            song_info_widget = display_song_info(song_data, image_size=DEFAULT_SONG_INFO_IMAGE_SIZE, window=nav_view.get_root())
+            song_info_widget = display_song_info(song_data, window=nav_view.get_root())
             song_info_box.append(song_info_widget)
             song_info_box.set_visible(True)
 
@@ -142,7 +139,7 @@ def _show_album_info(album_info: dict, nav_view: Adw.NavigationView) -> None:
     if len(songs_data) > 0 and store.get_n_items() > 0:
         def select_first():
             selection.set_selected(0)
-            song_info_widget = display_song_info(songs_data[0], image_size=DEFAULT_SONG_INFO_IMAGE_SIZE, window=nav_view.get_root())
+            song_info_widget = display_song_info(songs_data[0], window=nav_view.get_root())
             song_info_box.append(song_info_widget)
             song_info_box.set_visible(True)
             return False

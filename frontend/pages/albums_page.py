@@ -6,7 +6,6 @@ from gi.repository import Gtk, GLib, Adw # type: ignore
 from backend.helpers import get_all_album_metadata
 from backend.db import is_populated
 from backend.constants import DB_TYPE
-from frontend.constants import DEFAULT_ALBUM_IMAGE_SIZE
 from ..widgets.album_button import create_album_button
 
 
@@ -17,7 +16,6 @@ class AlbumsPage(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
 
         # setup
-        self.IMAGE_SIZE = DEFAULT_ALBUM_IMAGE_SIZE
         self.toggle_bottom_bar = toggle_bottom_bar_callback
 
         # create navigation view
@@ -37,7 +35,7 @@ class AlbumsPage(Gtk.Box):
         # setup flowbox for responsive layout
         self.flowbox = Gtk.FlowBox()
         self.flowbox.set_valign(Gtk.Align.START)
-        self.flowbox.set_max_children_per_line(30)
+        self.flowbox.set_max_children_per_line(6)
         self.flowbox.set_min_children_per_line(1)
         self.flowbox.set_selection_mode(Gtk.SelectionMode.NONE)
         self.flowbox.set_column_spacing(0)
@@ -67,7 +65,7 @@ class AlbumsPage(Gtk.Box):
         else:
             self.albums = albums
             for album in albums:
-                button = create_album_button(album, self.nav_view, self.IMAGE_SIZE)
+                button = create_album_button(album, self.nav_view)
                 self.flowbox.append(button)
 
     def refresh(self) -> None:

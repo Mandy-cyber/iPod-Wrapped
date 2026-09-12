@@ -13,6 +13,7 @@ from .pages import AlbumsPage, SongsPage, WrappedPage, GenresPage
 from .widgets.bottom_bar import create_bottom_bar
 from .widgets.banner import create_banner
 from .widgets.menu_nav import create_menu_nav
+from .constants import SCALE_WIDTH_BREAKPOINTS, SCALE_TIER_FACTORS
 from backend.constants import DEFAULT_ALBUM_ART_DIR, STORAGE_DIR
 
 class MainWindow(Adw.ApplicationWindow):
@@ -49,6 +50,9 @@ class MainWindow(Adw.ApplicationWindow):
         # window params
         self.set_default_size(650, 500)
         self.set_title("iPod Wrapped")
+
+        # responsive font scaling
+        self._setup_responsive_scaling()
 
         # main container
         main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -115,6 +119,28 @@ class MainWindow(Adw.ApplicationWindow):
         # place banners (flush with bottom of window)
         main_box.append(self.error_banner)
         main_box.append(self.success_banner)
+
+    def _setup_responsive_scaling(self) -> None:
+        """Registers an Adw.Breakpoint per scale-N tier to swap font-size
+        CSS classes as the window resizes (see gtk_style.css)."""
+        boundaries = SCALE_WIDTH_BREAKPOINTS
+
+        for tier in SCALE_TIER_FACTORS:
+            min_w = boundaries[tier - 1] if tier > 0 else None
+            max_w = boundaries[tier] if tier < len(boundaries) else None
+
+            condition = None
+            if min_w is not None:
+                condition = Adw.BreakpointCondition.parse(f"min-width: {min_w}sp")
+            if max_w is not None:
+                max_condition = Adw.BreakpointCondition.parse(f"max-width: {max_w}sp")
+                condition = Adw.BreakpointCondition.new_and(condition, max_condition) if condition else max_condition
+
+            css_class = f"scale-{tier}"
+            breakpoint = Adw.Breakpoint.new(condition)
+            breakpoint.connect("apply", lambda bp, c=css_class: self.add_css_class(c))
+            breakpoint.connect("unapply", lambda bp, c=css_class: self.remove_css_class(c))
+            self.add_breakpoint(breakpoint)
 
     def refresh_all_pages(self, done_callback=None) -> None:
         """Refresh all pages, yielding to the main loop between each"""
