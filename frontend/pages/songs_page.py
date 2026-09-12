@@ -5,7 +5,7 @@ from gi.repository import Gtk, GLib, Gio
 from backend.helpers import get_all_songs_metadata, ms_to_mmss
 from backend.db import is_populated
 from ..widgets.songs_table import create_song_store, create_song_selection_model, create_songs_table, Song
-from ..widgets.song_info import display_song_info
+from ..widgets.media_info import display_media_info
 
 
 class SongsPage(Gtk.Box):
@@ -44,7 +44,8 @@ class SongsPage(Gtk.Box):
         self.songs_table: Gtk.ColumnView = create_songs_table(
             self.selection,
             self.sort_model,
-            scroll_to_top_callback=self._scroll_to_top
+            scroll_to_top_callback=self._scroll_to_top,
+            show_columns={'title': True, 'artist': True, 'album': True, 'duration': True, 'plays': False, 'time': False}
         )
         self.scrolled_window.set_child(self.songs_table)
         self.append(self.scrolled_window)
@@ -70,7 +71,9 @@ class SongsPage(Gtk.Box):
                     title=song['title'],
                     artist=song['artist'],
                     album=song['album'],
-                    duration=ms_to_mmss(song['duration'])
+                    duration=ms_to_mmss(song['duration']),
+                    total_plays=song['metadata']['total_plays'],
+                    total_elapsed_ms=song['metadata']['total_elapsed_ms']
                 )
                 self.store.append(song_obj)
 
@@ -113,7 +116,7 @@ class SongsPage(Gtk.Box):
                 child = self.song_info_box.get_first_child()
 
             # rebuild
-            song_info_widget = display_song_info(song_data, window=self.get_root())
+            song_info_widget = display_media_info(song_data, window=self.get_root())
             self.song_info_box.append(song_info_widget)
             self.song_info_box.set_visible(True)
 

@@ -6,22 +6,26 @@ from gi.repository import Gtk, GLib, Adw
 from frontend.constants import SONG_INFO_IMAGE_MIN_SIZE, SONG_INFO_IMAGE_MAX_SIZE, SONG_INFO_MIN_TEXT_WIDTH
 from .responsive_square import SquareBox, ImageTextRow
 
-def display_song_info(song_info: dict, window=None) -> Gtk.Widget:
-    """Displays info and the cover art for the song
+def display_media_info(info: dict, scope: str = 'song', window=None) -> Gtk.Widget:
+    """Displays cover art and info for a song or an album.
 
     Args:
-        song_info (dict): The info to display about the song
+        info (dict): title/artist/album/duration/metadata to display -
+            metadata's total_plays/total_elapsed_ms should already be
+            at whichever scope is being shown (e.g. album-wide totals
+            when scope='album')
+        scope (str): 'song' or 'album' - only affects the stats wording
         window (Gtk.Window): Parent window for dialogs
 
     Returns:
         Gtk.Widget: The row with the display
     """
     # setup
-    title, artist, album, duration, metadata = song_info.values()
+    title, artist, album, duration, metadata = info.values()
     genres, art_path, total_elapsed_ms, total_plays = metadata.values()
     total_mins = total_elapsed_ms // 60000
 
-    # left side: cover image, grows with available width up to a cap
+    # left side: cover image
     picture = Gtk.Picture.new_for_filename(art_path)
     picture.set_content_fit(Gtk.ContentFit.CONTAIN)
     image = SquareBox(SONG_INFO_IMAGE_MIN_SIZE, SONG_INFO_IMAGE_MAX_SIZE, picture)
@@ -75,7 +79,7 @@ def display_song_info(song_info: dict, window=None) -> Gtk.Widget:
     edit_btn.set_tooltip_text('Edit genres')
     edit_btn.add_css_class('flat')
     edit_btn.add_css_class('edit-genres-btn')
-    edit_btn.connect('clicked', lambda btn: _open_edit_genres_dialog(window, song_info))
+    edit_btn.connect('clicked', lambda btn: _open_edit_genres_dialog(window, info))
     genres_row.append(edit_btn)
 
     text_box.append(genres_row)
@@ -83,7 +87,8 @@ def display_song_info(song_info: dict, window=None) -> Gtk.Widget:
     # stats
     mins_text = f"{total_mins:,} {'min' if total_mins == 1 else 'mins'}"
     times_text = "time" if total_plays == 1 else "times"
-    stats_text = f"<b>Info:</b> You've played this song <b>{total_plays}</b> {times_text}, for a total of <b>{mins_text}</b>"
+    subject = "songs from this album" if scope == 'album' else "this song"
+    stats_text = f"<b>Info:</b> You've played {subject} <b>{total_plays}</b> {times_text}, for a total of <b>{mins_text}</b>"
     stats_label = Gtk.Label()
     stats_label.set_use_markup(True)
     stats_label.set_markup(stats_text)
@@ -95,7 +100,7 @@ def display_song_info(song_info: dict, window=None) -> Gtk.Widget:
 
     return header_box
 
-def _open_edit_genres_dialog(window, song_info: dict) -> None:
+def _open_edit_genres_dialog(window, info: dict) -> None:
     """Opens a dialog for editing a song's genres"""
     dialog = Adw.Dialog()
     dialog.set_title('Edit Genres')

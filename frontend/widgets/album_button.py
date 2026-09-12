@@ -9,7 +9,7 @@ from gi.repository import Gtk, Gdk, Gio, Pango, GdkPixbuf, Adw, GLib
 from backend.helpers import get_all_songs_metadata, ms_to_mmss
 from frontend.constants import ALBUM_ART_TEXTURE_SIZE, ALBUM_ART_MIN_SIZE, ALBUM_ART_MAX_SIZE
 from .songs_table import create_song_store, create_song_selection_model, create_songs_table, Song
-from .song_info import display_song_info
+from .media_info import display_media_info
 from .responsive_square import SquareBox
 
 def create_album_button(album_info: dict, nav_view: Adw.NavigationView) -> Gtk.Button:
@@ -62,7 +62,7 @@ def create_album_button(album_info: dict, nav_view: Adw.NavigationView) -> Gtk.B
 def _show_album_info(album_info: dict, nav_view: Adw.NavigationView) -> None:
     """Shows the given album info when an album cover is clicked"""
     # setup
-    _, album_name, artist, _, _ = album_info.values()
+    art_path, album_name, artist, genres, _ = album_info.values()
 
     # create store + models
     store: Gio.ListStore = create_song_store()
@@ -110,40 +110,27 @@ def _show_album_info(album_info: dict, nav_view: Adw.NavigationView) -> None:
     # load songs
     songs_data = _load_album_songs(album_name, store)
 
-    # setup selection handler
-    def on_selection_changed(sel, position, n_items):
-        selected = sel.get_selected_item()
-        if selected is None:
-            song_info_box.set_visible(False)
-            return
+    # this card always shows the album itself, not whichever song is
+    # selected in the table!!
+    album_media_info = {
+        'title': album_name,
+        'artist': '',
+        'album': artist,
+        'duration': 0,
+        'metadata': {
+            'genres': genres,
+            'art_path': art_path,
+            'total_elapsed_ms': sum(s['metadata']['total_elapsed_ms'] for s in songs_data),
+            'total_plays': sum(s['metadata']['total_plays'] for s in songs_data),
+        }
+    }
+    media_info_widget = display_media_info(album_media_info, scope='album', window=nav_view.get_root())
+    song_info_box.append(media_info_widget)
+    song_info_box.set_visible(True)
 
-        song_data = None
-        for song in songs_data:
-            if song['title'] == selected.title:
-                song_data = song
-                break
-
-        if song_data:
-            child = song_info_box.get_first_child()
-            while child:
-                song_info_box.remove(child)
-                child = song_info_box.get_first_child()
-
-            song_info_widget = display_song_info(song_data, window=nav_view.get_root())
-            song_info_box.append(song_info_widget)
-            song_info_box.set_visible(True)
-
-    selection.connect('selection-changed', on_selection_changed)
-
-    # auto-select first song
+    # auto-select first song row (just for a sensible default highlight)
     if len(songs_data) > 0 and store.get_n_items() > 0:
-        def select_first():
-            selection.set_selected(0)
-            song_info_widget = display_song_info(songs_data[0], window=nav_view.get_root())
-            song_info_box.append(song_info_widget)
-            song_info_box.set_visible(True)
-            return False
-        GLib.idle_add(select_first)
+        GLib.idle_add(lambda: selection.set_selected(0) or False)
 
     # push onto navigation stack
     nav_view.push(detail_page)
@@ -158,7 +145,9 @@ def _load_album_songs(album_name: str, store: Gio.ListStore):
     for song in songs:
         song_obj = Song(
             title=song['title'],
-            duration=ms_to_mmss(song['duration'])
+            duration=ms_to_mmss(song['duration']),
+            total_plays=song['metadata']['total_plays'],
+            total_elapsed_ms=song['metadata']['total_elapsed_ms']
         )
         store.append(song_obj)
     return songs

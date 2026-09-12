@@ -8,23 +8,26 @@ class Song(GObject.Object):
     """Represents a song in the table """
     __gtype_name__ = 'Song'
 
-    is_playing = GObject.Property(type=bool, default=False)
     title = GObject.Property(type=str, default='')
     artist = GObject.Property(type=str, default='')
     album = GObject.Property(type=str, default='')
     duration = GObject.Property(type=str, default='')
+    total_plays = GObject.Property(type=int, default=0)
+    total_elapsed_ms = GObject.Property(type=int, default=0)
 
     def __init__(
         self, title: Optional[str] = None, artist: Optional[str] = None,
-        album: Optional[str] = None, duration: Optional[str] = None
+        album: Optional[str] = None, duration: Optional[str] = None,
+        total_plays: int = 0, total_elapsed_ms: int = 0
         ) -> None:
         """Initialize with song data"""
         super().__init__()
-        self.is_playing = False
         self.title = title if title is not None else ''
         self.artist = artist if artist is not None else ''
         self.album = album if album is not None else ''
         self.duration = duration if duration is not None else ''
+        self.total_plays = total_plays
+        self.total_elapsed_ms = total_elapsed_ms
 
 def create_song_store() -> Gio.ListStore:
     """Creates a list store for songs."""
@@ -40,72 +43,63 @@ def create_song_selection_model(store: Gio.ListStore) -> tuple[Gtk.SingleSelecti
     selection_model = Gtk.SingleSelection(model=sort_model, can_unselect=True)
     return selection_model, sort_model
 
-def _setup_title_column(factory: Gtk.SignalListItemFactory, list_item: Gtk.ListItem) -> None:
-    """Setup callback for title column."""
-    box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
-    box.add_css_class('song-row')
-
-    play_icon = Gtk.Label()
-    box.append(play_icon)
-    title_label = Gtk.Label(xalign=0)
-    title_label.add_css_class('songs-table-cell')
-    box.append(title_label)
-
-    list_item.set_child(box)
+def _setup_text_column(factory: Gtk.SignalListItemFactory, list_item: Gtk.ListItem) -> None:
+    """Setup callback columns (title/artist/album)."""
+    label = Gtk.Label(xalign=0)
+    label.set_ellipsize(3)
+    label.add_css_class('songs-table-cell')
+    list_item.set_child(label)
 
 def _bind_title_column(factory: Gtk.SignalListItemFactory, list_item: Gtk.ListItem) -> None:
-    """Bind callback for title column."""
-    box = list_item.get_child()
     song_obj = list_item.get_item()
-
-    if box is not None and song_obj is not None:
-        play_icon = box.get_first_child()
-        if isinstance(song_obj, Song) and isinstance(play_icon, Gtk.Label):
-            play_icon_content = "\u25b6" if song_obj.is_playing else ""
-            play_icon.set_label(play_icon_content)
-
-        title_label = box.get_last_child()
-        if isinstance(song_obj, Song) and isinstance(title_label, Gtk.Label):
-            title_label.set_label(song_obj.title)
-
-def _setup_artist_column(factory: Gtk.SignalListItemFactory, list_item: Gtk.ListItem) -> None:
-    """ Setup callback for artist column."""
-    artist_label = Gtk.Label(xalign=0)
-    artist_label.add_css_class('songs-table-cell')
-    list_item.set_child(artist_label)
+    label = list_item.get_child()
+    if isinstance(song_obj, Song) and isinstance(label, Gtk.Label):
+        label.set_label(song_obj.title)
 
 def _bind_artist_column(factory: Gtk.SignalListItemFactory, list_item: Gtk.ListItem) -> None:
-    """Bind callback for artist column."""
     song_obj = list_item.get_item()
-    artist_label = list_item.get_child()
-    if isinstance(song_obj, Song) and isinstance(artist_label, Gtk.Label):
-        artist_label.set_label(song_obj.artist)
-
-def _setup_album_column(factory: Gtk.SignalListItemFactory, list_item: Gtk.ListItem) -> None:
-    """Setup callback for album column."""
-    album_label = Gtk.Label(xalign=0)
-    album_label.add_css_class('songs-table-cell')
-    list_item.set_child(album_label)
+    label = list_item.get_child()
+    if isinstance(song_obj, Song) and isinstance(label, Gtk.Label):
+        label.set_label(song_obj.artist)
 
 def _bind_album_column(factory: Gtk.SignalListItemFactory, list_item: Gtk.ListItem) -> None:
-    """Bind callback for album column."""
     song_obj = list_item.get_item()
-    album_label = list_item.get_child()
-    if isinstance(song_obj, Song) and isinstance(album_label, Gtk.Label):
-        album_label.set_label(song_obj.album)
+    label = list_item.get_child()
+    if isinstance(song_obj, Song) and isinstance(label, Gtk.Label):
+        label.set_label(song_obj.album)
 
 def _setup_duration_column(factory: Gtk.SignalListItemFactory, list_item: Gtk.ListItem) -> None:
-    """ Setup callback for duration column."""
     duration_label = Gtk.Label(xalign=1)
     duration_label.add_css_class('songs-table-cell')
     list_item.set_child(duration_label)
 
 def _bind_duration_column(factory: Gtk.SignalListItemFactory, list_item: Gtk.ListItem) -> None:
-    """Bind callback for duration column."""
     song_obj = list_item.get_item()
     duration_label = list_item.get_child()
     if isinstance(song_obj, Song) and isinstance(duration_label, Gtk.Label):
         duration_label.set_label(song_obj.duration)
+
+def _setup_plays_column(factory: Gtk.SignalListItemFactory, list_item: Gtk.ListItem) -> None:
+    plays_label = Gtk.Label(xalign=1)
+    plays_label.add_css_class('songs-table-cell')
+    list_item.set_child(plays_label)
+
+def _bind_plays_column(factory: Gtk.SignalListItemFactory, list_item: Gtk.ListItem) -> None:
+    song_obj = list_item.get_item()
+    plays_label = list_item.get_child()
+    if isinstance(song_obj, Song) and isinstance(plays_label, Gtk.Label):
+        plays_label.set_label(str(song_obj.total_plays))
+
+def _setup_time_column(factory: Gtk.SignalListItemFactory, list_item: Gtk.ListItem) -> None:
+    time_label = Gtk.Label(xalign=1)
+    time_label.add_css_class('songs-table-cell')
+    list_item.set_child(time_label)
+
+def _bind_time_column(factory: Gtk.SignalListItemFactory, list_item: Gtk.ListItem) -> None:
+    song_obj = list_item.get_item()
+    time_label = list_item.get_child()
+    if isinstance(song_obj, Song) and isinstance(time_label, Gtk.Label):
+        time_label.set_label(f"{song_obj.total_elapsed_ms // 60000:,}")
 
 def _create_column_sorter(column: Gtk.ColumnViewColumn, prop_name: str) -> None:
     """Creates a sorter for the given column"""
@@ -114,7 +108,7 @@ def _create_column_sorter(column: Gtk.ColumnViewColumn, prop_name: str) -> None:
     property_type = Song.find_property(prop_name).value_type.fundamental  # type: ignore
     if property_type == GObject.TYPE_STRING:
         sorter = Gtk.StringSorter.new(prop_exp)
-    elif property_type == GObject.TYPE_BOOLEAN:
+    elif property_type == GObject.TYPE_INT:
         sorter = Gtk.NumericSorter.new(prop_exp)
 
     column.set_sorter(sorter)
@@ -127,16 +121,18 @@ def create_songs_table(selection_model: Gtk.SelectionModel, sort_model: Gtk.Sort
     column_view.add_css_class('songs-table')
 
     if show_columns is None:
-        show_columns = {'title': True, 'artist': True, 'album': True, 'duration': True}
+        show_columns = {
+            'title': True, 'artist': True, 'album': True,
+            'duration': True, 'plays': True, 'time': True,
+        }
 
     # title column
     if show_columns.get('title', True):
         title_factory = Gtk.SignalListItemFactory()
-        title_factory.connect("setup", _setup_title_column)
+        title_factory.connect("setup", _setup_text_column)
         title_factory.connect("bind", _bind_title_column)
         title_column = Gtk.ColumnViewColumn(title="Title", factory=title_factory)
         title_column.set_resizable(True)
-        title_column.set_fixed_width(180)
         title_column.set_expand(True)
         _create_column_sorter(title_column, 'title')
         column_view.append_column(title_column)
@@ -144,11 +140,10 @@ def create_songs_table(selection_model: Gtk.SelectionModel, sort_model: Gtk.Sort
     # artist column
     if show_columns.get('artist', True):
         artist_factory = Gtk.SignalListItemFactory()
-        artist_factory.connect("setup", _setup_artist_column)
+        artist_factory.connect("setup", _setup_text_column)
         artist_factory.connect("bind", _bind_artist_column)
         artist_column = Gtk.ColumnViewColumn(title="Artist", factory=artist_factory)
         artist_column.set_resizable(True)
-        artist_column.set_fixed_width(150)
         artist_column.set_expand(True)
         _create_column_sorter(artist_column, 'artist')
         column_view.append_column(artist_column)
@@ -156,11 +151,10 @@ def create_songs_table(selection_model: Gtk.SelectionModel, sort_model: Gtk.Sort
     # album column
     if show_columns.get('album', True):
         album_factory = Gtk.SignalListItemFactory()
-        album_factory.connect("setup", _setup_album_column)
+        album_factory.connect("setup", _setup_text_column)
         album_factory.connect("bind", _bind_album_column)
         album_column = Gtk.ColumnViewColumn(title="Album", factory=album_factory)
         album_column.set_resizable(True)
-        album_column.set_fixed_width(180)
         album_column.set_expand(True)
         _create_column_sorter(album_column, 'album')
         column_view.append_column(album_column)
@@ -172,9 +166,28 @@ def create_songs_table(selection_model: Gtk.SelectionModel, sort_model: Gtk.Sort
         duration_factory.connect("bind", _bind_duration_column)
         duration_column = Gtk.ColumnViewColumn(title="Duration", factory=duration_factory)
         duration_column.set_resizable(True)
-        duration_column.set_fixed_width(70)
         _create_column_sorter(duration_column, 'duration')
         column_view.append_column(duration_column)
+
+    # play count column
+    if show_columns.get('plays', True):
+        plays_factory = Gtk.SignalListItemFactory()
+        plays_factory.connect("setup", _setup_plays_column)
+        plays_factory.connect("bind", _bind_plays_column)
+        plays_column = Gtk.ColumnViewColumn(title="Total Plays", factory=plays_factory)
+        plays_column.set_resizable(True)
+        _create_column_sorter(plays_column, 'total_plays')
+        column_view.append_column(plays_column)
+
+    # total listening time column
+    if show_columns.get('time', True):
+        time_factory = Gtk.SignalListItemFactory()
+        time_factory.connect("setup", _setup_time_column)
+        time_factory.connect("bind", _bind_time_column)
+        time_column = Gtk.ColumnViewColumn(title="Listening Time (mins)", factory=time_factory)
+        time_column.set_resizable(True)
+        _create_column_sorter(time_column, 'total_elapsed_ms')
+        column_view.append_column(time_column)
 
     sort_model.set_sorter(column_view.get_sorter())
 

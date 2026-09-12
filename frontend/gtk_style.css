@@ -121,11 +121,28 @@ windowcontrols button image {
 .songs-table {
     margin: 32px 25px 0px 25px;
     background-color: #1b1b1e;
-    border-radius: 3% 3% 0% 0%;
+    border-radius: 0;
 }
 
 .songs-table-cell { font-size: 12px; }
-.songs-table header button { font-size: 12px; }
+
+.songs-table header {
+    background-color: #232327;
+    min-height: 34px;
+}
+
+.songs-table header button {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+columnview row:nth-child(even) {
+    background-color: #202024;
+}
+
+columnview row:hover {
+    background-color: rgba(146, 58, 120, 0.25);
+}
 
 columnview row:selected,
 columnview row:selected:hover {
