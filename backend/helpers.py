@@ -60,24 +60,32 @@ def _find_rockbox_device() -> Optional[str]:
     print("No Rockbox device found")
     return None
 
-def _find_playback_log() -> Optional[str]:
-    """Findsthe location of the playback.log file on a
-    Rockbox device.
-    
+def _find_playback_logs() -> List[str]:
+    """Finds all playback log files on a Rockbox device. Rockbox rotates
+    the active playback.log into playback_0001.log, playback_0002.log,
+    etc. once it grows too large, so there may be several files to
+    combine rather than just one.
+
     Returns:
-        Optional[str]: the location of the log file, or None if failed
+        List[str]: paths to all playback logs found, ordered oldest to
+        newest (rotated logs sorted by their number, with the active
+        playback.log - which has no number - always last).
     """
     # find rockbox device
     rockbox_device = _find_rockbox_device()
     if not rockbox_device:
-        return None
-    
-    # look for `playback.log`
-    full_pattern = os.path.join(f"{rockbox_device}/.rockbox", '**', "playback.log")
+        return []
+
+    # look for `playback.log` and rotated `playback_XXXX.log` files
+    full_pattern = os.path.join(f"{rockbox_device}/.rockbox", '**', "playback*.log")
     found_files = glob.glob(full_pattern, recursive=True)
-    if not found_files or len(found_files) == 0:
-        return None
-    return found_files[0]
+
+    def sort_key(path: str):
+        match = re.match(r'playback_(\d+)\.log$', os.path.basename(path))
+        # active playback.log has no number, always newest
+        return (0, int(match.group(1))) if match else (1, 0)
+
+    return sorted(found_files, key=sort_key)
 
 def _find_music_directory() -> Optional[str]:
     """Finds the location of the 'Music' directory"""

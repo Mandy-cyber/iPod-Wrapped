@@ -1,7 +1,6 @@
 import os
 import re
 import json
-import shutil
 import sqlite3
 import pandas as pd
 import requests
@@ -16,7 +15,7 @@ from .cache import _load_genre_cache, _save_genre_cache
 
 from .helpers import (
     _extract_song_path,
-    _find_playback_log,
+    _find_playback_logs,
     _find_rockbox_device,
     _find_music_directory,
     _list_dir_song_paths,
@@ -52,7 +51,7 @@ class LogParser:
             raise NotImplementedError
         
         # locations
-        self.remote_log_location = _find_playback_log()
+        self.remote_log_locations = _find_playback_logs()
         self.local_log_location = os.path.join(STORAGE_DIR, 'playback.log')
         self.music_dir = _find_music_directory()
         
@@ -78,50 +77,54 @@ class LogParser:
         _init_db(self.db_type, (self.cursor, self.conn))
     
     def _combine_logs(self) -> None:
-        """Appends new playback.log entries from rockbox device
-        to locally stored version (helpful for when rockbox log
-        gets wiped after x entries)."""
+        """Merges new entries from the rockbox device's playback log(s)
+        into the locally stored copy (handles rockbox rotating the log
+        into playback_0001.log, playback_0002.log, etc.)."""
         # setup
-        if not self.remote_log_location:
+        if not self.remote_log_locations:
             return
-        existing_entries = set()
-        
+
+        existing_entries: Set[str] = set()
+        existing_headers: Set[str] = set()
         if os.path.exists(self.local_log_location):
-            # read existing local entries
+            # read existing local entries + headers
             with open(
                 self.local_log_location, 'r', encoding='utf-8',
                 errors='replace') as f:
-                existing_entries = {line.strip() for line in f if not line.startswith('#')}
-        else:     
-            # copy over entire remote file since no local one
-            shutil.copy2(self.remote_log_location, STORAGE_DIR)
-        
-        # read remote log entries
-        new_entries = list()
-        new_headers = list()
-        
-        def get_new_remote_entries(filepath: str, existing: Set):
-            """Generator that yields headers and new_entries as they're found"""
-            # using a generator for the baddies with the LARGE log files lol
-            with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
+                for line in f:
+                    line = line.strip()
+                    (existing_headers if line.startswith('#') else existing_entries).add(line)
+
+        # read new entries across all remote logs, oldest to newest
+        new_headers = []
+        new_entries = []
+        for remote_log_location in self.remote_log_locations:
+            with open(remote_log_location, 'r', encoding='utf-8', errors='replace') as f:
                 for line in f:
                     line = line.strip()
                     if line.startswith('#'):
-                        yield ('header', line)
-                    elif line and line not in existing:
-                        yield ('entry', line)
+                        if line not in existing_headers and line not in new_headers:
+                            new_headers.append(line)
+                    elif line and line not in existing_entries:
+                        new_entries.append(line)
+                        existing_entries.add(line)
 
-        new_headers = []
-        new_entries = []
-        for item_type, line in get_new_remote_entries(self.remote_log_location, existing_entries):
-            (new_headers if item_type == 'header' else new_entries).append(line)
-            
         # add new headers & entries to local log
         if new_entries:
             with open(self.local_log_location, 'a', encoding='utf-8') as f:
-                {f.write(header + '\n') for header in new_headers}
-                {f.write(entry + '\n') for entry in new_entries}
-                print(f"Appended {len(new_entries)} new plays to local playback.log")
+                for header in new_headers:
+                    f.write(header + '\n')
+                for entry in new_entries:
+                    f.write(entry + '\n')
+            print(f"Appended {len(new_entries)} new plays to local playback.log")
+        elif not os.path.exists(self.local_log_location):
+            # nothing parseable found, but no local log yet either -
+            # copy remote log(s) over as-is so nothing is lost
+            with open(self.local_log_location, 'wb') as out_f:
+                for remote_log_location in self.remote_log_locations:
+                    with open(remote_log_location, 'rb') as in_f:
+                        out_f.write(in_f.read())
+            print("Created initial local playback.log from Rockbox device")
     
     def _is_valid_track_filename(self, filename: str) -> bool:
         """Checks if the filename has a valid audio extension

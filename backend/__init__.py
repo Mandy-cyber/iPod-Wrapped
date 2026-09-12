@@ -4,7 +4,7 @@ from .constants import *
 from .log_parser import LogParser
 from .helpers import (
     _find_rockbox_device,
-    _find_playback_log,
+    _find_playback_logs,
     _find_music_directory,
     _extract_song_path,
     _list_dir_song_paths,
@@ -18,7 +18,7 @@ from .creds_manager import save_credentials, get_credentials, has_credentials, d
 __all__ = [
     'LogParser',
     '_find_rockbox_device',
-    '_find_playback_log',
+    '_find_playback_logs',
     'process_images',
     'organize_music_files',
     'clear_temp_directory',
