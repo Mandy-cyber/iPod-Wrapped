@@ -367,6 +367,8 @@ headerbar viewswitcher label {
 .stats-pg-filters dropdown,
 .stats-pg-filters spinbutton { font-size: 12px; }
 
+.nerd-mode-json-view { font-size: 10px; }
+
 .stats-filter-box {
     margin-bottom: 15px;
 }
@@ -578,6 +580,7 @@ headerbar viewswitcher label {
 .scale-0 .stats-pg-filters entry,
 .scale-0 .stats-pg-filters dropdown,
 .scale-0 .stats-pg-filters spinbutton { font-size: 10px; }
+.scale-0 .nerd-mode-json-view { font-size: 8px; }
 .scale-0 .settings-box button,
 .scale-0 .settings-box entry,
 .scale-0 .settings-box label { font-size: 10px; }
@@ -612,6 +615,7 @@ headerbar viewswitcher label {
 .scale-1 .stats-pg-filters entry,
 .scale-1 .stats-pg-filters dropdown,
 .scale-1 .stats-pg-filters spinbutton { font-size: 11px; }
+.scale-1 .nerd-mode-json-view { font-size: 9px; }
 .scale-1 .settings-box button,
 .scale-1 .settings-box entry,
 .scale-1 .settings-box label { font-size: 11px; }
@@ -646,6 +650,7 @@ headerbar viewswitcher label {
 .scale-3 .stats-pg-filters entry,
 .scale-3 .stats-pg-filters dropdown,
 .scale-3 .stats-pg-filters spinbutton { font-size: 13px; }
+.scale-3 .nerd-mode-json-view { font-size: 11px; }
 .scale-3 .settings-box button,
 .scale-3 .settings-box entry,
 .scale-3 .settings-box label { font-size: 13px; }
@@ -680,6 +685,7 @@ headerbar viewswitcher label {
 .scale-4 .stats-pg-filters entry,
 .scale-4 .stats-pg-filters dropdown,
 .scale-4 .stats-pg-filters spinbutton { font-size: 15px; }
+.scale-4 .nerd-mode-json-view { font-size: 13px; }
 .scale-4 .settings-box button,
 .scale-4 .settings-box entry,
 .scale-4 .settings-box label { font-size: 15px; }
@@ -714,6 +720,7 @@ headerbar viewswitcher label {
 .scale-5 .stats-pg-filters entry,
 .scale-5 .stats-pg-filters dropdown,
 .scale-5 .stats-pg-filters spinbutton { font-size: 18px; }
+.scale-5 .nerd-mode-json-view { font-size: 15px; }
 .scale-5 .settings-box button,
 .scale-5 .settings-box entry,
 .scale-5 .settings-box label { font-size: 18px; }
@@ -748,6 +755,7 @@ headerbar viewswitcher label {
 .scale-6 .stats-pg-filters entry,
 .scale-6 .stats-pg-filters dropdown,
 .scale-6 .stats-pg-filters spinbutton { font-size: 21px; }
+.scale-6 .nerd-mode-json-view { font-size: 18px; }
 .scale-6 .settings-box button,
 .scale-6 .settings-box entry,
 .scale-6 .settings-box label { font-size: 21px; }
@@ -782,6 +790,7 @@ headerbar viewswitcher label {
 .scale-7 .stats-pg-filters entry,
 .scale-7 .stats-pg-filters dropdown,
 .scale-7 .stats-pg-filters spinbutton { font-size: 24px; }
+.scale-7 .nerd-mode-json-view { font-size: 20px; }
 .scale-7 .settings-box button,
 .scale-7 .settings-box entry,
 .scale-7 .settings-box label { font-size: 24px; }
@@ -816,6 +825,7 @@ headerbar viewswitcher label {
 .scale-8 .stats-pg-filters entry,
 .scale-8 .stats-pg-filters dropdown,
 .scale-8 .stats-pg-filters spinbutton { font-size: 28px; }
+.scale-8 .nerd-mode-json-view { font-size: 24px; }
 .scale-8 .settings-box button,
 .scale-8 .settings-box entry,
 .scale-8 .settings-box label { font-size: 28px; }

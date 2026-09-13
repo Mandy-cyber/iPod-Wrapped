@@ -262,6 +262,7 @@ class StatsFilters:
         source_view.set_show_line_numbers(True)
         source_view.set_editable(False)
         source_view.set_wrap_mode(Gtk.WrapMode.WORD)
+        source_view.add_css_class('nerd-mode-json-view')
         return source_view
 
     def _show_stats(self, stats_pane: Gtk.Box) -> None:
