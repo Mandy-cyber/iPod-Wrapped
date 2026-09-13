@@ -270,7 +270,38 @@ def _update_song_metadata(
         params
     )
     conn.commit()
-        
+
+def _update_album_genres(
+    album: str,
+    artist: str,
+    genres: str,
+    db_type: DB_TYPE = DB_TYPE.LOCAL,
+    db_accessories: Optional[Tuple[Any, ...]] = None
+) -> None:
+    """Update the genres for every song in the given album.
+
+    Args:
+        album: album name
+        artist: artist name
+        genres: the new genres string to set
+        db_type: the type of database being used
+        db_accessories: database-specific accessories (cursor, conn) for LOCAL
+    """
+    # checks
+    if db_type != DB_TYPE.LOCAL:
+        raise NotImplementedError
+
+    if db_accessories is None:
+        raise ValueError
+
+    # execute
+    cursor, conn = db_accessories
+    cursor.execute(
+        'UPDATE songs SET genres = ? WHERE album = ? AND artist = ?',
+        (genres, album, artist)
+    )
+    conn.commit()
+
 def _get_songs_with_genres_batched(
     db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None,

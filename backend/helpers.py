@@ -21,7 +21,7 @@ from .constants import (
     SONG_EXTENSIONS, GENRE_MAPPINGS, BATCH_SIZE
 )
 from .db import (
-    _update_song_metadata, _get_songs_from_db_batched,
+    _update_song_metadata, _update_album_genres, _get_songs_from_db_batched,
     _get_songs_with_genres_batched, _batch_update_genres,
     _make_db_accessories, _query_song_metadata, _aggregate_play_stats,
     _load_combined_stats, set_album_art_last_processed,
@@ -348,6 +348,32 @@ def _merge_duplicate_genres(
         print("No genre duplicates found")
     
     return True
+
+def update_album_genres(album: str, artist: str, genres: str) -> bool:
+    """Normalizes and saves the given genres for every song in an album.
+
+    Args:
+        album: album name
+        artist: artist name
+        genres: comma-separated genres string to save
+
+    Returns:
+        bool: True if the update succeeded, False otherwise
+    """
+    db_accessories = _make_db_accessories()
+    if not db_accessories:
+        return False
+
+    try:
+        normalized = _normalize_genres(genres)
+        _update_album_genres(album, artist, normalized, db_accessories=db_accessories)
+        return True
+    except Exception as e:
+        print(f"Failed to update genres for {album} by {artist}: {e}")
+        return False
+    finally:
+        _, conn = db_accessories
+        conn.close()
 
 #--------------------------------------------
 # APP HELPERS

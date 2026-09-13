@@ -117,8 +117,8 @@ def _show_album_info(album_info: dict, nav_view: Adw.NavigationView) -> None:
     # selected in the table!!
     album_media_info = {
         'title': album_name,
-        'artist': '',
-        'album': artist,
+        'artist': artist,
+        'album': album_name,
         'duration': 0,
         'metadata': {
             'genres': genres,
