@@ -370,6 +370,37 @@ def ms_to_mmss(milliseconds: int) -> str:
 
     return f"{minutes}:{seconds:02d}"
 
+_album_art_dir_cache: Dict[str, Tuple[float, Dict[str, str]]] = {}
+
+def _get_available_art(album_art_storage: pathlib.Path) -> Dict[str, str]:
+    """Returns a cached {album_name: art_path} mapping for the given directory,
+    rebuilt only when the directory's contents have changed since the last call.
+
+    Args:
+        album_art_storage (pathlib.Path): the directory to scan for cover art
+
+    Returns:
+        Dict[str, str]: mapping of album name (from filename) to art file path
+    """
+    key = str(album_art_storage)
+    try:
+        mtime = os.stat(album_art_storage).st_mtime
+    except OSError:
+        return {}
+
+    cached = _album_art_dir_cache.get(key)
+    if cached and cached[0] == mtime:
+        return cached[1]
+
+    available_art = {}
+    for filename in os.listdir(album_art_storage):
+        if filename.endswith('_cover.jpg'):
+            album_from_file = filename.replace('_cover.jpg', '')
+            available_art[album_from_file] = os.path.join(album_art_storage, filename)
+
+    _album_art_dir_cache[key] = (mtime, available_art)
+    return available_art
+
 def find_album_art(
     album: str,
     album_art_storage: pathlib.Path = DEFAULT_ALBUM_ART_DIR
@@ -385,12 +416,7 @@ def find_album_art(
         str: the location of the album's specific cover art, or
         the path to missing_album_cover.jpg if not found
     """
-    # build available art dictionary
-    available_art = {}
-    for filename in os.listdir(album_art_storage):
-        if filename.endswith('_cover.jpg'):
-            album_from_file = filename.replace('_cover.jpg', '')
-            available_art[album_from_file] = os.path.join(album_art_storage, filename)
+    available_art = _get_available_art(album_art_storage)
 
     # try exact match first
     if album in available_art:
@@ -556,7 +582,7 @@ def get_all_album_metadata(
 
     # group by album
     albums_dict = {}
-    for (song, artist), metadata in songs_metadata.items():
+    for (song, artist, album), metadata in songs_metadata.items():
         album_key = (metadata['album'], artist)
 
         if album_key not in albums_dict:
@@ -567,7 +593,7 @@ def get_all_album_metadata(
                 'songs': []
             }
 
-        stats = play_stats.get((song, artist), {'total_plays': 0, 'total_elapsed_ms': 0})
+        stats = play_stats.get((song, artist, album), {'total_plays': 0, 'total_elapsed_ms': 0})
         albums_dict[album_key]['songs'].append({
             'song': song,
             'song_length_ms': metadata['song_length_ms'],

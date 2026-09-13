@@ -373,7 +373,7 @@ def _query_song_metadata(
     db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None,
     filters: Optional[Dict] = None
-) -> Dict[Tuple[str, str], dict]:
+) -> Dict[Tuple[str, str, str], dict]:
     """Query songs table with optional filters.
 
     Args:
@@ -443,7 +443,7 @@ def _aggregate_play_stats(
     db_accessories: Optional[Tuple[Any, ...]] = None,
     start_date: Optional[int] = None,
     end_date: Optional[int] = None
-) -> Dict[Tuple[str, str], dict]:
+) -> Dict[Tuple[str, str, str], dict]:
     """Aggregate play statistics from the plays table.
 
     Args:

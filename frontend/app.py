@@ -64,10 +64,16 @@ class MainWindow(Adw.ApplicationWindow):
         self.stack.set_hexpand(True)
 
         # add pages to stack
+        start_time = datetime.now()
+        print("Loading genres...")
         self.genres_page = GenresPage(self.toggle_bottom_bar)
+        print("Loading albums...")
         self.albums_page = AlbumsPage(self.toggle_bottom_bar)
+        print("Loading songs...")
         self.songs_page = SongsPage(self.toggle_bottom_bar)
+        print("Loading wrapped...")
         self.wrapped_page = WrappedPage(self.toggle_bottom_bar)
+        print(f"Ready in {(datetime.now() - start_time).total_seconds():.2f}s")
 
         # page titles w/icons
         self.stack.add_titled_with_icon(self.genres_page, "genres", "Genres", "view-list-symbolic")
