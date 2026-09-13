@@ -2,6 +2,7 @@ import os
 import re
 import json
 import sqlite3
+import mutagen
 import pandas as pd
 import requests
 import pathlib
@@ -395,7 +396,7 @@ class LogParser:
             # setup
             album, artist, song = self._parse_track_info(str(match.group(4)))
             album_key = f"{album}:{artist}"
-            song_key = f"{song}:{artist}"
+            song_key = f"{song}:{artist}:{album}"
             
             # find genre info by album
             if album_key in self.genre_data:
@@ -529,6 +530,23 @@ class LogParser:
         print(f"Failed {len(self.failed_entries)} entries:\n")
         {print(failed) for failed in self.failed_entries}
 
+    def _read_track_length_ms(self, path: str) -> Optional[int]:
+        """Reads a track's actual duration from its audio metadata
+
+        Args:
+            path (str): filesystem path to the audio file
+
+        Returns:
+            Optional[int]: the track length in ms, or None if unreadable
+        """
+        try:
+            audio = mutagen.File(path)
+            if audio is None or audio.info is None:
+                return None
+            return int(audio.info.length * 1000)
+        except Exception:
+            return None
+
     def _process_filesystem_songs(self) -> None:
         """Process all songs from the filesystem and adds
         them to the database (for songs that are unplayed)
@@ -549,12 +567,12 @@ class LogParser:
             try:
                 # parse info
                 album, artist, song = self._parse_track_info(song_path)
-                song_key = f"{song}:{artist}"
-                
+                song_key = f"{song}:{artist}:{album}"
+
                 # check if seen
                 if song_key in self.seen_songs:
                     continue
-                
+
                 # find genre info by album
                 album_key = f"{album}:{artist}"
                 if album_key in self.genre_data:
@@ -562,14 +580,14 @@ class LogParser:
                 else:
                     genres = self._find_album_genres((artist, album))
                     self.genre_data[album_key] = genres
-                
+
                 # add to batch
                 entry = {
                     "song": song,
                     "album": album,
                     "artist": artist,
                     "genres": genres,
-                    "song_length_ms": None,
+                    "song_length_ms": self._read_track_length_ms(song_path),
                     "path": _extract_song_path(song_path)
                 }
                 songs_batch.append(entry)

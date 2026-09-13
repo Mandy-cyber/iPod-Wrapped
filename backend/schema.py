@@ -8,7 +8,7 @@ SQLITE_SONGS_TABLE = '''
         genres TEXT,
         song_length_ms INTEGER,
         path TEXT,
-        UNIQUE(song, artist)
+        UNIQUE(song, artist, album)
     )
 '''
 
@@ -40,6 +40,6 @@ SQLITE_PLAYS_TIMESTAMP_INDEX = '''
 '''
 
 SQLITE_PLAYS_SONG_ARTIST_INDEX = '''
-    CREATE INDEX IF NOT EXISTS idx_plays_song_artist
-    ON plays(song, artist)
+    CREATE INDEX IF NOT EXISTS idx_plays_song_artist_album
+    ON plays(song, artist, album)
 '''

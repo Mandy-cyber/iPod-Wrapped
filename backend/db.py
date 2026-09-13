@@ -72,10 +72,10 @@ def _batch_add_to_db(
     
     cursor, conn = db_accessories
     
-    # find unique song:artist keys
+    # find unique song:artist:album keys
     unique_songs = {}
     for song in songs_batch:
-        key = f"{song['song']}:{song['artist']}"
+        key = f"{song['song']}:{song['artist']}:{song['album']}"
         if key not in unique_songs:
             unique_songs[key] = song
     
@@ -284,29 +284,29 @@ def _get_songs_with_genres_batched(
         batch_size: the number of songs to fetch per batch
         
     Yields:
-        List: song dicts with keys: song, artist, genres
+        List: song dicts with keys: song, artist, album, genres
     """
     # check
     if db_type != DB_TYPE.LOCAL:
         raise NotImplementedError
-    
+
     if db_accessories is None:
         raise ValueError
-    
+
     # setup
     cursor, _ = db_accessories
     cursor.execute(
-        "SELECT song, artist, genres FROM songs WHERE genres IS NOT NULL AND genres != ''"
+        "SELECT song, artist, album, genres FROM songs WHERE genres IS NOT NULL AND genres != ''"
     )
-    
+
     # execute
     while True:
         rows = cursor.fetchmany(batch_size)
         if not rows:
             break
-        
+
         yield [
-            {'song': row[0], 'artist': row[1], 'genres': row[2]}
+            {'song': row[0], 'artist': row[1], 'album': row[2], 'genres': row[3]}
             for row in rows
         ]
 
@@ -314,14 +314,14 @@ def _get_existing_song_keys(
     db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None
 ) -> set:
-    """Returns a set of 'song:artist' keys for all songs in the database.
+    """Returns a set of 'song:artist:album' keys for all songs in the database.
 
     Args:
         db_type: the type of database being used
         db_accessories: database-specific accessories (cursor, conn) for LOCAL
 
     Returns:
-        set: all existing song:artist keys
+        set: all existing song:artist:album keys
     """
     # checks
     if db_type != DB_TYPE.LOCAL:
@@ -332,35 +332,35 @@ def _get_existing_song_keys(
 
     # execute
     cursor, _ = db_accessories
-    cursor.execute('SELECT song, artist FROM songs')
-    return {f"{row[0]}:{row[1]}" for row in cursor.fetchall()}
+    cursor.execute('SELECT song, artist, album FROM songs')
+    return {f"{row[0]}:{row[1]}:{row[2]}" for row in cursor.fetchall()}
 
 def _batch_update_genres(
-    updates: List[Tuple[str, str, str]],
+    updates: List[Tuple[str, str, str, str]],
     db_type: DB_TYPE = DB_TYPE.LOCAL,
     db_accessories: Optional[Tuple[Any, ...]] = None
 ) -> None:
     """Batch update genres for multiple songs
-    
+
     Args:
-        updates: the list of (new_genres, song, artist) tuples
+        updates: the list of (new_genres, song, artist, album) tuples
         db_type: the type of database being used
         db_accessories: database-specific accessories (cursor, conn) for LOCAL
     """
     # checks
     if not updates:
         return
-    
+
     if db_type != DB_TYPE.LOCAL:
         raise NotImplementedError(f"Database type {db_type} not yet supported")
-    
+
     if db_accessories is None:
         raise ValueError("db_accessories (cursor, conn) required for LOCAL database")
-    
+
     # setup + execute
     cursor, conn = db_accessories
     cursor.executemany(
-        'UPDATE songs SET genres = ? WHERE song = ? AND artist = ?',
+        'UPDATE songs SET genres = ? WHERE song = ? AND artist = ? AND album = ?',
         updates
     )
     conn.commit()
@@ -386,7 +386,7 @@ def _query_song_metadata(
             - 'genre': partial match (case-insensitive)
 
     Returns:
-        dict: {(song, artist): {album, artist, genres, song_length_ms}}
+        dict: {(song, artist, album): {album, artist, genres, song_length_ms}}
     """
     # checks
     if db_type != DB_TYPE.LOCAL:
@@ -429,7 +429,7 @@ def _query_song_metadata(
             if genre_filter not in genres:
                 continue
 
-        result[(row[0], row[1])] = {
+        result[(row[0], row[1], row[2])] = {
             'album': row[2],
             'artist': row[1],
             'genres': row[3] or '',
@@ -453,7 +453,7 @@ def _aggregate_play_stats(
         end_date: filter plays up to this unix timestamp
 
     Returns:
-        dict: {(song, artist): {total_plays, total_elapsed_ms}}
+        dict: {(song, artist, album): {total_plays, total_elapsed_ms}}
     """
     # checks
     if db_type != DB_TYPE.LOCAL:
@@ -481,17 +481,18 @@ def _aggregate_play_stats(
         SELECT
             song,
             artist,
+            album,
             COUNT(*) as total_plays,
             COALESCE(SUM(elapsed_ms), 0) as total_elapsed_ms
         FROM plays
         {where_clause}
-        GROUP BY song, artist
+        GROUP BY song, artist, album
     ''', params)
 
     return {
-        (row[0], row[1]): {
-            'total_plays': row[2],
-            'total_elapsed_ms': row[3]
+        (row[0], row[1], row[2]): {
+            'total_plays': row[3],
+            'total_elapsed_ms': row[4]
         }
         for row in cursor.fetchall()
     }
@@ -534,9 +535,9 @@ def _load_combined_stats(
             'album': meta['album'],
             'genres': meta['genres'],
             'song_length_ms': meta['song_length_ms'],
-            **play_stats.get((song, artist), {'total_plays': 0, 'total_elapsed_ms': 0})
+            **play_stats.get((song, artist, album), {'total_plays': 0, 'total_elapsed_ms': 0})
         }
-        for (song, artist), meta in songs.items()
+        for (song, artist, album), meta in songs.items()
     ]
 
 def _make_db_accessories(db_path: pathlib.Path = DEFAULT_DB_PATH) -> tuple:

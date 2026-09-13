@@ -325,15 +325,16 @@ def _merge_duplicate_genres(
         # setup
         song = song_data.get('song')
         artist = song_data.get('artist')
+        album = song_data.get('album')
         genres = song_data.get('genres', '')
 
-        if not genres or not all([song, artist]):
+        if not genres or not all([song, artist, album]):
             continue
 
         # normalize + add to batch if changed
         new_genre_str = _normalize_genres(genres)
         if new_genre_str != genres:
-            batch_updates.append((new_genre_str, song, artist))
+            batch_updates.append((new_genre_str, song, artist, album))
 
     # batch update
     if batch_updates:
