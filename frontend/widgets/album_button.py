@@ -1,11 +1,14 @@
 import cairo
+import hashlib
 import math
+import os
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 gi.require_foreign('cairo')
 from gi.repository import Gtk, Gdk, Gio, Pango, GdkPixbuf, Adw, GLib
 
+from backend.constants import ROUNDED_ART_CACHE_DIR
 from backend.helpers import get_all_songs_metadata, ms_to_mmss
 from frontend.constants import ALBUM_ART_TEXTURE_SIZE, ALBUM_ART_MIN_SIZE, ALBUM_ART_MAX_SIZE
 from .songs_table import create_song_store, create_song_selection_model, create_songs_table, Song
@@ -153,8 +156,24 @@ def _load_album_songs(album_name: str, store: Gio.ListStore):
     return songs
 
 
+def _rounded_art_cache_path(filename: str, size: int, radius: int, shadow: bool) -> str:
+    """Builds the cache file path for a rounded version of the given image."""
+    key = f"{filename}|{size}|{radius}|{shadow}"
+    digest = hashlib.sha1(key.encode()).hexdigest()
+    return os.path.join(ROUNDED_ART_CACHE_DIR, f"{digest}.png")
+
+
 def __round_image(filename, size, radius=15, shadow=True):
-    """Round image corners using Cairo"""
+    """Round image corners using Cairo, reusing a cached rendering from
+    disk when the source file hasn't changed since it was cached."""
+    cache_path = _rounded_art_cache_path(filename, size, radius, shadow)
+    if (os.path.exists(cache_path) and
+            os.path.getmtime(cache_path) >= os.path.getmtime(filename)):
+        try:
+            return Gdk.Texture.new_from_filename(cache_path)
+        except GLib.Error:
+            pass  # cache file is corrupt/unreadable
+
     # load image
     pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
         filename=filename,
@@ -207,4 +226,9 @@ def __round_image(filename, size, radius=15, shadow=True):
     # convert to texture
     rounded_pixbuf = Gdk.pixbuf_get_from_surface(surface, 0, 0, canvas_width, canvas_height)
     texture = Gdk.Texture.new_for_pixbuf(rounded_pixbuf)
+
+    # cache to disk for future launches
+    os.makedirs(ROUNDED_ART_CACHE_DIR, exist_ok=True)
+    rounded_pixbuf.savev(cache_path, "png", [], [])
+
     return texture
