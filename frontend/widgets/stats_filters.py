@@ -7,7 +7,7 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 gi.require_version("GtkSource", "5")
 gi.require_version('Pango', '1.0')
-from gi.repository import Gtk, GtkSource, Adw, Pango
+from gi.repository import Gtk, GtkSource, Adw, Pango, GLib
 
 from backend.helpers import find_top_genres, find_top_artists, find_top_albums, find_top_songs, load_stats_from_db, get_total_listening_time
 
@@ -76,6 +76,7 @@ class StatsFilters:
         from_popover.set_child(from_calendar)
         from_date_button.set_popover(from_popover)
         from_calendar.connect('day-selected', self._on_from_date_selected, from_date_button, from_popover)
+        self._sync_calendar_on_day_click(from_calendar, self._on_from_date_selected, from_date_button, from_popover)
 
         dates_box.append(from_date_button)
 
@@ -91,6 +92,7 @@ class StatsFilters:
         to_popover.set_child(to_calendar)
         to_date_button.set_popover(to_popover)
         to_calendar.connect('day-selected', self._on_to_date_selected, to_date_button, to_popover)
+        self._sync_calendar_on_day_click(to_calendar, self._on_to_date_selected, to_date_button, to_popover)
 
         dates_box.append(to_date_button)
 
@@ -213,6 +215,30 @@ class StatsFilters:
         else:
             dt = datetime.datetime(year, month, day, 0, 0, 0)
         return int(dt.timestamp())
+
+    def _sync_calendar_on_day_click(self, calendar: Gtk.Calendar, callback, button: Gtk.MenuButton, popover: Gtk.Popover) -> None:
+        """Ensures clicking any day in the calendar applies it, even the
+        already-selected day.
+        """
+        day_grid = None
+        child = calendar.get_first_child()
+        while child:
+            if isinstance(child, Gtk.Grid):
+                day_grid = child
+                break
+            child = child.get_next_sibling()
+
+        if day_grid is None:
+            return
+
+        def on_released(gesture, n_press, x, y):
+            picked = day_grid.pick(x, y, Gtk.PickFlags.DEFAULT)
+            if picked is not None and picked.has_css_class('day-number'):
+                GLib.idle_add(lambda: (callback(calendar, button, popover), False)[1])
+
+        gesture = Gtk.GestureClick()
+        gesture.connect('released', on_released)
+        day_grid.add_controller(gesture)
 
     def _on_from_date_selected(self, calendar: Gtk.Calendar, button: Gtk.MenuButton, popover: Gtk.Popover) -> None:
         # update label
