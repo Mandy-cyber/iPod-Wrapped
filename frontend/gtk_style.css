@@ -399,6 +399,11 @@ headerbar viewswitcher label {
     min-width: 125px;
 }
 
+.stats-clear-dates-button {
+    padding: 4px;
+    color: #e01b24;
+}
+
 .stats-stat-filter-box {
     margin-top: 20px;
 }

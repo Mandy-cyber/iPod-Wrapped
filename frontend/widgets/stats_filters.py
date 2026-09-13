@@ -11,10 +11,6 @@ from gi.repository import Gtk, GtkSource, Adw, Pango
 
 from backend.helpers import find_top_genres, find_top_artists, find_top_albums, find_top_songs, load_stats_from_db, get_total_listening_time
 
-# TODO:
-# - add clear button to date range
-# - change title entry to on-changed vs on-activated
-
 class StatsFilters:
     """Represents a set of stats filters/entries to
     apply when running iPod Wrapped"""
@@ -98,6 +94,16 @@ class StatsFilters:
 
         dates_box.append(to_date_button)
 
+        # clear button
+        clear_dates_button = Gtk.Button()
+        clear_dates_button.set_icon_name('user-trash-symbolic')
+        clear_dates_button.set_tooltip_text('Clear date range')
+        clear_dates_button.add_css_class('stats-clear-dates-button')
+        clear_dates_button.connect(
+            'clicked', self._on_clear_dates_clicked, from_date_button, to_date_button
+        )
+        dates_box.append(clear_dates_button)
+
         dates_container.append(date_label)
         dates_container.append(dates_box)
         box.append(dates_container)
@@ -111,7 +117,7 @@ class StatsFilters:
         title_entry = Gtk.Entry()
         title_entry.set_placeholder_text('"My 2025 iPod Wrapped"!')
         title_entry.add_css_class('stats-title-entry')
-        title_entry.connect('activate', self._on_title_entry_activated)
+        title_entry.connect('changed', self._on_title_entry_changed)
         title_box.append(title_label)
         title_box.append(title_entry)
 
@@ -174,8 +180,19 @@ class StatsFilters:
             if self.stat_filter_box:
                 self.stat_filter_box.set_sensitive(True)
 
-    def _on_title_entry_activated(self, entry: Gtk.Entry) -> None:
+    def _on_title_entry_changed(self, entry: Gtk.Entry) -> None:
         self.filters["wrapped_title"] = entry.get_text()
+
+    def _on_clear_dates_clicked(
+        self,
+        button: Gtk.Button,
+        from_date_button: Gtk.MenuButton,
+        to_date_button: Gtk.MenuButton
+    ) -> None:
+        self.filters['start_date'] = None
+        self.filters['end_date'] = None
+        from_date_button.set_label("Start Date")
+        to_date_button.set_label("End Date")
 
     def _on_stat_entry_changed(self, spin_button: Gtk.SpinButton, label: Gtk.Label, stat: str) -> None:
         # update label
