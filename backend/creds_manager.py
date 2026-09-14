@@ -45,9 +45,9 @@ def get_credentials() -> Optional[dict]:
     to grabbing from the .env if necessary"""
     # last_fm
     creds = {'last_fm': {}}
-    
+
+    # keyring failure shouldn't skip the .env fallback below
     try:
-        # get from keyring
         api_key = kr.get_password(SERVICE_NAME, 'last_fm-api_key')
         shared_secret = kr.get_password(SERVICE_NAME, 'last_fm-shared_secret')
         if api_key is not None and shared_secret is not None:
@@ -56,22 +56,20 @@ def get_credentials() -> Optional[dict]:
                 'shared_secret': shared_secret
             }
             return creds
-        
-        # fallback: get from .env
-        api_key = os.getenv('LASTFM_API_KEY')
-        shared_secret = os.getenv('LASTFM_SHARED_SECRET')
-        if api_key is not None and shared_secret is not None:
-            creds['last_fm'] = {
-                'api_key': api_key,
-                'shared_secret': shared_secret
-            }
-            return creds
-        
-        # both failed
-        raise Exception
     except Exception as e:
-        print(f"Failed to get credentials from keyring or .env: {e}")
-        return None
+        print(f"Failed to get credentials from keyring: {e}")
+
+    # fallback: get from .env
+    api_key = os.getenv('LASTFM_API_KEY')
+    shared_secret = os.getenv('LASTFM_SHARED_SECRET')
+    if api_key is not None and shared_secret is not None:
+        creds['last_fm'] = {
+            'api_key': api_key,
+            'shared_secret': shared_secret
+        }
+        return creds
+
+    return None
 
 def has_credentials() -> bool:
     """Determines if credentials exist in either the system
