@@ -92,7 +92,7 @@ def _show_album_info(album_info: dict, nav_view: Adw.NavigationView) -> None:
     scrolled_window.set_vexpand(True)
 
     # create table
-    songs_table: Gtk.ColumnView = create_songs_table(selection, sort_model, show_columns={'title': True, 'artist': False, 'album': False, 'duration': True})
+    songs_table, _ = create_songs_table(selection, sort_model, show_columns={'title': True, 'artist': False, 'album': False, 'duration': True})
     songs_table.add_css_class('album-pg-songs-table')
     scrolled_window.set_child(songs_table)
     content_box.append(scrolled_window)

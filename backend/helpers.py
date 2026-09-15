@@ -25,7 +25,7 @@ from .db import (
     _get_songs_with_genres_batched, _batch_update_genres,
     _make_db_accessories, _query_song_metadata, _aggregate_play_stats,
     _load_combined_stats, set_album_art_last_processed,
-    should_process_album_art
+    should_process_album_art, _get_metadata_timestamp, _set_metadata_timestamp
 )
 
 #--------------------------------------------
@@ -371,6 +371,39 @@ def update_album_genres(album: str, artist: str, genres: str) -> bool:
     except Exception as e:
         print(f"Failed to update genres for {album} by {artist}: {e}")
         return False
+    finally:
+        _, conn = db_accessories
+        conn.close()
+
+def should_show_missing_data_notice() -> bool:
+    """Checks whether the 'albums missing data' notice should be shown.
+
+    Returns:
+        bool: True unless the user has dismissed it for good
+    """
+    db_accessories = _make_db_accessories()
+    if not db_accessories:
+        return True
+
+    try:
+        dismissed = _get_metadata_timestamp(
+            'hide_missing_data_notice', db_accessories=db_accessories
+        )
+        return dismissed == 0
+    finally:
+        _, conn = db_accessories
+        conn.close()
+
+def dismiss_missing_data_notice() -> None:
+    """Permanently dismisses the 'albums missing data' notice."""
+    db_accessories = _make_db_accessories()
+    if not db_accessories:
+        return
+
+    try:
+        _set_metadata_timestamp(
+            'hide_missing_data_notice', 1, db_accessories=db_accessories
+        )
     finally:
         _, conn = db_accessories
         conn.close()

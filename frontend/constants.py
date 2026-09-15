@@ -28,3 +28,17 @@ DEFAULT_GENRE_SONG_IMAGE_SIZE = 35
 SONG_INFO_IMAGE_MIN_SIZE = 100
 SONG_INFO_IMAGE_MAX_SIZE = 300
 SONG_INFO_MIN_TEXT_WIDTH = 180
+
+# media filters + sort options
+SORT_OPTIONS = [
+    ('default', 'Default'),
+    ('alphabetical', 'Alphabetical'),
+    ('plays', 'Most Played'),
+    ('time', 'Listening Time'),
+]
+
+SORT_COLUMN_KEYS = {
+    'alphabetical': 'title',
+    'plays': 'total_plays',
+    'time': 'total_elapsed_ms',
+}

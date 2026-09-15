@@ -6,6 +6,8 @@ from backend.helpers import get_all_songs_metadata, ms_to_mmss
 from backend.db import is_populated
 from ..widgets.songs_table import create_song_store, create_song_selection_model, create_songs_table, Song
 from ..widgets.media_info import display_media_info
+from ..widgets.media_filters import MediaFilters
+from ..constants import SORT_COLUMN_KEYS
 
 
 class SongsPage(Gtk.Box):
@@ -16,11 +18,32 @@ class SongsPage(Gtk.Box):
         # setup
         self.toggle_bottom_bar = toggle_bottom_bar_callback
         self.selected_song_index = None
+        self.songs = []
 
-        self.add_css_class('page-area')
         self.add_css_class('songs-page')
         self.set_vexpand(True)
         self.set_hexpand(True)
+
+        # setup store + models
+        self.store: Gio.ListStore = create_song_store()
+        self.selection, self.sort_model = create_song_selection_model(self.store)
+
+        # load album data first so the notice + toolbar can be created
+        self._load_songs()
+
+        # filters toolbar
+        genre_options = sorted({
+            g.strip() for s in self.songs for g in s['metadata']['genres'].split(',') if g.strip()
+        })
+        artist_options = sorted({s['artist'] for s in self.songs})
+        self.media_filters = MediaFilters(
+            mode='songs',
+            genre_options=genre_options,
+            artist_options=artist_options,
+            on_change=self._apply_filters,
+            show_missing_data_toggle=False
+        )
+        self.append(self.media_filters)
 
         # song info display (initially hidden)
         self.song_info_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -28,20 +51,17 @@ class SongsPage(Gtk.Box):
         self.song_info_box.set_visible(False)
         self.append(self.song_info_box)
 
-        # setup store + models
-        self.store: Gio.ListStore = create_song_store()
-        self.selection, self.sort_model = create_song_selection_model(self.store)
-
         # scrolled window for table
         self.scrolled_window = Gtk.ScrolledWindow()
         self.scrolled_window.set_policy(
             Gtk.PolicyType.NEVER,
             Gtk.PolicyType.AUTOMATIC
         )
+        self.scrolled_window.add_css_class('page-area')
         self.scrolled_window.set_vexpand(True)
 
         # create table
-        self.songs_table: Gtk.ColumnView = create_songs_table(
+        self.songs_table, self.songs_columns = create_songs_table(
             self.selection,
             self.sort_model,
             scroll_to_top_callback=self._scroll_to_top,
@@ -52,9 +72,6 @@ class SongsPage(Gtk.Box):
 
         # selection changed signal
         self.selection.connect('selection-changed', self._on_selection_changed)
-
-        # load songs
-        self._load_songs()
 
     def _load_songs(self) -> None:
         """Load songs into the songs store"""
@@ -136,3 +153,48 @@ class SongsPage(Gtk.Box):
         self.song_info_box.set_visible(False)
         self.selected_song_index = None
         self._load_songs()
+        self._apply_filters(self.media_filters.filters)
+
+    def _apply_filters(self, filters: dict) -> None:
+        """Filters/sorts self.songs per the given filter state and
+        rebuilds the store to match"""
+        search = filters['search']
+        genre = filters['genre']
+        artist = filters['artist']
+
+        filtered = self.songs
+        if search:
+            filtered = [
+                s for s in filtered
+                if search in s['title'].lower() or search in s['artist'].lower()
+            ]
+        if genre:
+            filtered = [
+                s for s in filtered
+                if genre in [g.strip() for g in s['metadata']['genres'].split(',')]
+            ]
+        if artist:
+            filtered = [s for s in filtered if s['artist'] == artist]
+
+        self.store.remove_all()
+        for song in filtered:
+            self.store.append(Song(
+                title=song['title'],
+                artist=song['artist'],
+                album=song['album'],
+                duration=ms_to_mmss(song['duration']),
+                total_plays=song['metadata']['total_plays'],
+                total_elapsed_ms=song['metadata']['total_elapsed_ms']
+            ))
+
+        # reuse the existing column-sorter
+        column_key = SORT_COLUMN_KEYS.get(filters['sort'])
+        column = self.songs_columns.get(column_key) if column_key else None
+        if column is not None:
+            order = Gtk.SortType.DESCENDING if filters['sort'] in ('plays', 'time') else Gtk.SortType.ASCENDING
+            self.songs_table.sort_by_column(column, order)
+        else:
+            self.songs_table.sort_by_column(None, Gtk.SortType.ASCENDING)
+
+        # selection index is unchanged but its content may not be
+        self._update_song_display()

@@ -113,12 +113,23 @@ def _create_column_sorter(column: Gtk.ColumnViewColumn, prop_name: str) -> None:
 
     column.set_sorter(sorter)
 
-def create_songs_table(selection_model: Gtk.SelectionModel, sort_model: Gtk.SortListModel, scroll_to_top_callback=None, show_columns: Optional[dict] = None) -> Gtk.ColumnView:
-    """Creates the ColumnView (i.e. songs table)."""
+def create_songs_table(
+    selection_model: Gtk.SelectionModel, sort_model: Gtk.SortListModel,
+    scroll_to_top_callback=None, show_columns: Optional[dict] = None
+) -> tuple[Gtk.ColumnView, dict]:
+    """Creates the ColumnView (i.e. songs table).
+
+    Returns:
+        tuple: (column_view, columns) where columns maps each Song property
+            name (e.g. 'title', 'total_plays') to its Gtk.ColumnViewColumn,
+            for callers that want to trigger sorting programmatically via
+            column_view.sort_by_column(columns['title'], ...)
+    """
     column_view = Gtk.ColumnView(model=selection_model)
     column_view.set_show_row_separators(True)
     column_view.set_show_column_separators(False)
     column_view.add_css_class('songs-table')
+    columns: dict = {}
 
     if show_columns is None:
         show_columns = {
@@ -136,6 +147,7 @@ def create_songs_table(selection_model: Gtk.SelectionModel, sort_model: Gtk.Sort
         title_column.set_expand(True)
         _create_column_sorter(title_column, 'title')
         column_view.append_column(title_column)
+        columns['title'] = title_column
 
     # artist column
     if show_columns.get('artist', True):
@@ -147,6 +159,7 @@ def create_songs_table(selection_model: Gtk.SelectionModel, sort_model: Gtk.Sort
         artist_column.set_expand(True)
         _create_column_sorter(artist_column, 'artist')
         column_view.append_column(artist_column)
+        columns['artist'] = artist_column
 
     # album column
     if show_columns.get('album', True):
@@ -158,6 +171,7 @@ def create_songs_table(selection_model: Gtk.SelectionModel, sort_model: Gtk.Sort
         album_column.set_expand(True)
         _create_column_sorter(album_column, 'album')
         column_view.append_column(album_column)
+        columns['album'] = album_column
 
     # duration column
     if show_columns.get('duration', True):
@@ -168,30 +182,33 @@ def create_songs_table(selection_model: Gtk.SelectionModel, sort_model: Gtk.Sort
         duration_column.set_resizable(True)
         _create_column_sorter(duration_column, 'duration')
         column_view.append_column(duration_column)
+        columns['duration'] = duration_column
 
     # play count column
-    if show_columns.get('plays', True):
-        plays_factory = Gtk.SignalListItemFactory()
-        plays_factory.connect("setup", _setup_plays_column)
-        plays_factory.connect("bind", _bind_plays_column)
-        plays_column = Gtk.ColumnViewColumn(title="Total Plays", factory=plays_factory)
-        plays_column.set_resizable(True)
-        _create_column_sorter(plays_column, 'total_plays')
-        column_view.append_column(plays_column)
+    plays_factory = Gtk.SignalListItemFactory()
+    plays_factory.connect("setup", _setup_plays_column)
+    plays_factory.connect("bind", _bind_plays_column)
+    plays_column = Gtk.ColumnViewColumn(title="Total Plays", factory=plays_factory)
+    plays_column.set_resizable(True)
+    plays_column.set_visible(show_columns.get('plays', True))
+    _create_column_sorter(plays_column, 'total_plays')
+    column_view.append_column(plays_column)
+    columns['total_plays'] = plays_column
 
     # total listening time column
-    if show_columns.get('time', True):
-        time_factory = Gtk.SignalListItemFactory()
-        time_factory.connect("setup", _setup_time_column)
-        time_factory.connect("bind", _bind_time_column)
-        time_column = Gtk.ColumnViewColumn(title="Listening Time (mins)", factory=time_factory)
-        time_column.set_resizable(True)
-        _create_column_sorter(time_column, 'total_elapsed_ms')
-        column_view.append_column(time_column)
+    time_factory = Gtk.SignalListItemFactory()
+    time_factory.connect("setup", _setup_time_column)
+    time_factory.connect("bind", _bind_time_column)
+    time_column = Gtk.ColumnViewColumn(title="Listening Time (mins)", factory=time_factory)
+    time_column.set_resizable(True)
+    time_column.set_visible(show_columns.get('time', True))
+    _create_column_sorter(time_column, 'total_elapsed_ms')
+    column_view.append_column(time_column)
+    columns['total_elapsed_ms'] = time_column
 
     sort_model.set_sorter(column_view.get_sorter())
 
     if scroll_to_top_callback:
         sort_model.connect('items-changed', lambda *args: scroll_to_top_callback())
 
-    return column_view
+    return column_view, columns

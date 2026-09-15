@@ -127,10 +127,64 @@ windowcontrols button image {
     font-weight: 300;
 }
 
+/* MEDIA FILTERS */
+.media-filters {
+    margin: 0px 0px 25px 0px;
+    padding: 8px 12px;
+    background-color: rgba(146, 58, 120, 0.15);
+}
+
+.media-filters-search { min-width: 60px; }
+.media-filters-dropdown { min-width: 50px; }
+.media-filters-label { font-weight: 500; }
+
+.media-filters-toggle {
+    padding: 4px 8px;
+}
+
+.media-filters-clear-btn {
+    min-height: 20px;
+    min-width: 20px;
+    padding: 4px;
+    color: #e01b24;
+}
+
+.media-filters-popover-box {
+    padding: 10px;
+}
+
+.media-filters entry,
+.media-filters dropdown,
+.media-filters button,
+.media-filters label,
+.media-filters-popover-box entry,
+.media-filters-popover-box dropdown,
+.media-filters-popover-box button,
+.media-filters-popover-box label { font-size: 11px; }
+
+.missing-data-notice {
+    margin: 15px 25px 0px 25px;
+    padding: 8px 12px;
+    background-color: rgba(229, 165, 10, 0.15);
+    border-left: 3px solid #e5a50a;
+    border-radius: 6px;
+}
+
+.missing-data-notice label {
+    color: #e5a50a;
+}
+
+.missing-data-notice label,
+.missing-data-notice button { font-size: 10px; }
+
 /* SONGS */
 /* .songs-page {
     margin: 0px;
 } */
+
+.song-info-container {
+    margin: 0px 5px 5px 5px;
+}
 
 .songs-table {
     margin: 32px 25px 0px 25px;
@@ -604,6 +658,14 @@ headerbar viewswitcher label {
 .scale-0 .stats-pg-filters entry,
 .scale-0 .stats-pg-filters dropdown,
 .scale-0 .stats-pg-filters spinbutton { font-size: 10px; }
+.scale-0 .media-filters entry,
+.scale-0 .media-filters dropdown,
+.scale-0 .media-filters button,
+.scale-0 .media-filters label,
+.scale-0 .media-filters-popover-box entry,
+.scale-0 .media-filters-popover-box dropdown,
+.scale-0 .media-filters-popover-box button,
+.scale-0 .media-filters-popover-box label { font-size: 10px; }
 .scale-0 .nerd-mode-json-view { font-size: 8px; }
 .scale-0 .edit-genres-dialog label,
 .scale-0 .edit-genres-dialog entry,
@@ -643,6 +705,14 @@ headerbar viewswitcher label {
 .scale-1 .stats-pg-filters entry,
 .scale-1 .stats-pg-filters dropdown,
 .scale-1 .stats-pg-filters spinbutton { font-size: 11px; }
+.scale-1 .media-filters entry,
+.scale-1 .media-filters dropdown,
+.scale-1 .media-filters button,
+.scale-1 .media-filters label,
+.scale-1 .media-filters-popover-box entry,
+.scale-1 .media-filters-popover-box dropdown,
+.scale-1 .media-filters-popover-box button,
+.scale-1 .media-filters-popover-box label { font-size: 11px; }
 .scale-1 .nerd-mode-json-view { font-size: 9px; }
 .scale-1 .edit-genres-dialog label,
 .scale-1 .edit-genres-dialog entry,
@@ -682,6 +752,14 @@ headerbar viewswitcher label {
 .scale-3 .stats-pg-filters entry,
 .scale-3 .stats-pg-filters dropdown,
 .scale-3 .stats-pg-filters spinbutton { font-size: 13px; }
+.scale-3 .media-filters entry,
+.scale-3 .media-filters dropdown,
+.scale-3 .media-filters button,
+.scale-3 .media-filters label,
+.scale-3 .media-filters-popover-box entry,
+.scale-3 .media-filters-popover-box dropdown,
+.scale-3 .media-filters-popover-box button,
+.scale-3 .media-filters-popover-box label { font-size: 12px; }
 .scale-3 .nerd-mode-json-view { font-size: 11px; }
 .scale-3 .edit-genres-dialog label,
 .scale-3 .edit-genres-dialog entry,
@@ -721,6 +799,14 @@ headerbar viewswitcher label {
 .scale-4 .stats-pg-filters entry,
 .scale-4 .stats-pg-filters dropdown,
 .scale-4 .stats-pg-filters spinbutton { font-size: 15px; }
+.scale-4 .media-filters entry,
+.scale-4 .media-filters dropdown,
+.scale-4 .media-filters button,
+.scale-4 .media-filters label,
+.scale-4 .media-filters-popover-box entry,
+.scale-4 .media-filters-popover-box dropdown,
+.scale-4 .media-filters-popover-box button,
+.scale-4 .media-filters-popover-box label { font-size: 13px; }
 .scale-4 .nerd-mode-json-view { font-size: 13px; }
 .scale-4 .edit-genres-dialog label,
 .scale-4 .edit-genres-dialog entry,
@@ -760,6 +846,14 @@ headerbar viewswitcher label {
 .scale-5 .stats-pg-filters entry,
 .scale-5 .stats-pg-filters dropdown,
 .scale-5 .stats-pg-filters spinbutton { font-size: 18px; }
+.scale-5 .media-filters entry,
+.scale-5 .media-filters dropdown,
+.scale-5 .media-filters button,
+.scale-5 .media-filters label,
+.scale-5 .media-filters-popover-box entry,
+.scale-5 .media-filters-popover-box dropdown,
+.scale-5 .media-filters-popover-box button,
+.scale-5 .media-filters-popover-box label { font-size: 14px; }
 .scale-5 .nerd-mode-json-view { font-size: 15px; }
 .scale-5 .edit-genres-dialog label,
 .scale-5 .edit-genres-dialog entry,
@@ -799,6 +893,14 @@ headerbar viewswitcher label {
 .scale-6 .stats-pg-filters entry,
 .scale-6 .stats-pg-filters dropdown,
 .scale-6 .stats-pg-filters spinbutton { font-size: 21px; }
+.scale-6 .media-filters entry,
+.scale-6 .media-filters dropdown,
+.scale-6 .media-filters button,
+.scale-6 .media-filters label,
+.scale-6 .media-filters-popover-box entry,
+.scale-6 .media-filters-popover-box dropdown,
+.scale-6 .media-filters-popover-box button,
+.scale-6 .media-filters-popover-box label { font-size: 16px; }
 .scale-6 .nerd-mode-json-view { font-size: 18px; }
 .scale-6 .edit-genres-dialog label,
 .scale-6 .edit-genres-dialog entry,
@@ -838,6 +940,14 @@ headerbar viewswitcher label {
 .scale-7 .stats-pg-filters entry,
 .scale-7 .stats-pg-filters dropdown,
 .scale-7 .stats-pg-filters spinbutton { font-size: 24px; }
+.scale-7 .media-filters entry,
+.scale-7 .media-filters dropdown,
+.scale-7 .media-filters button,
+.scale-7 .media-filters label,
+.scale-7 .media-filters-popover-box entry,
+.scale-7 .media-filters-popover-box dropdown,
+.scale-7 .media-filters-popover-box button,
+.scale-7 .media-filters-popover-box label { font-size: 18px; }
 .scale-7 .nerd-mode-json-view { font-size: 20px; }
 .scale-7 .edit-genres-dialog label,
 .scale-7 .edit-genres-dialog entry,
@@ -877,6 +987,14 @@ headerbar viewswitcher label {
 .scale-8 .stats-pg-filters entry,
 .scale-8 .stats-pg-filters dropdown,
 .scale-8 .stats-pg-filters spinbutton { font-size: 28px; }
+.scale-8 .media-filters entry,
+.scale-8 .media-filters dropdown,
+.scale-8 .media-filters button,
+.scale-8 .media-filters label,
+.scale-8 .media-filters-popover-box entry,
+.scale-8 .media-filters-popover-box dropdown,
+.scale-8 .media-filters-popover-box button,
+.scale-8 .media-filters-popover-box label { font-size: 20px; }
 .scale-8 .nerd-mode-json-view { font-size: 24px; }
 .scale-8 .edit-genres-dialog label,
 .scale-8 .edit-genres-dialog entry,
