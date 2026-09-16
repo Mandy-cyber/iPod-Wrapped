@@ -35,7 +35,7 @@
   - [ ] Should have ability to save one, selected, or all, of the visual mode pics (supported formats TBD)
 - [ ] Should have ability to zoom-in/zoom-out of nerd mode json
 - [ ] Date range should have option to quickly select This Week/This Month/This Year
-- [ ] Total_listening_time stat should be closer to the top of the nerd mode json
+- [x] Total_listening_time stat should be closer to the top of the nerd mode json
 - [x] (MAJOR PRIORITY) Need to do research on how best to actually calculate the stats. Like what is an accurate 'top <x>' calculated from, etc.
 - [ ] Small link above the 'Generate' button saying 'How is this calculated?', opens a pop-up explaining the above calculations
 

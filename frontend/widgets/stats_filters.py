@@ -340,6 +340,13 @@ class StatsFilters:
             end_date=end_date
         )
 
+        # total listening time
+        results['data']['total_listened_mins'] = get_total_listening_time(
+            stats_data=db_stats,
+            start_date=start_date,
+            end_date=end_date
+        )
+
         # breakdown by category
         for category, cat_func in categories.items():
             top = cat_func(
@@ -347,13 +354,6 @@ class StatsFilters:
                 stats_data=db_stats
             )
             results['data'][f'top_{category}'] = top
-
-        # total listening time
-        results['data']['total_listened_mins'] = get_total_listening_time(
-            stats_data=db_stats,
-            start_date=start_date,
-            end_date=end_date
-        )
 
         # clear
         mode = self.filters['mode']
