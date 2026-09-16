@@ -31,70 +31,73 @@ class StatsFilters:
         }
         self.stat_filter_box = None
 
-    def _create_metadata_filter_box(self) -> Gtk.Box:
-        """Creates the 'Mode', 'Date Range', and 'Title' filter boxes.
+    def _create_metadata_filter_box(self) -> Adw.PreferencesGroup:
+        """Creates the 'Mode', 'Date Range', and 'Title' filter rows.
 
         Returns:
-            Gtk.Box: A box with all the filter boxes/entry forms
+            Adw.PreferencesGroup: A group with all the metadata filter rows
         """
-        # setup
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        box.add_css_class('stats-filter-box')
+        group = Adw.PreferencesGroup()
+        group.set_title("Metadata")
 
         # mode
-        mode_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
-        mode_box.add_css_class('stats-mode-box')
-        mode_label = Gtk.Label(label="Mode:")
-        mode_label.set_xalign(0.0)
-        mode_label.add_css_class('stats-filter-label')
+        mode_row = Adw.ActionRow()
+        mode_row.set_title("Mode")
         mode_entry = Gtk.DropDown.new_from_strings(['nerd'])
         mode_entry.add_css_class('stats-mode-dropdown')
+        mode_entry.set_valign(Gtk.Align.CENTER)
         mode_entry.connect("notify::selected-item", self._on_mode_dropdown_changed)
-        mode_box.append(mode_label)
-        mode_box.append(mode_entry)
-
-        box.append(mode_box)
+        mode_row.add_suffix(mode_entry)
+        group.add(mode_row)
 
         # date range
-        dates_container = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
-        dates_container.add_css_class('stats-dates-container')
-        date_label = Gtk.Label(label="Date Range:")
-        date_label.set_xalign(0.0)
-        date_label.add_css_class('stats-filter-label')
-        dates_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
-        dates_box.add_css_class('stats-date-box')
+        date_row = Adw.ExpanderRow()
+        date_row.set_title("Date Range")
+        date_row.set_subtitle("Not set")
+
+        dates_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+        dates_box.set_margin_start(12)
+        dates_box.set_margin_end(12)
+        dates_box.set_margin_top(8)
+        dates_box.set_margin_bottom(8)
 
         # from/start
         from_date_button = Gtk.MenuButton()
         from_date_button.set_label("Start Date")
+        from_date_button.set_hexpand(True)
         from_date_button.add_css_class('stats-date-button')
         from_date_button.add_css_class('stats-from-date-button')
+        self._ellipsize_button_label(from_date_button)
 
         from_calendar = Gtk.Calendar()
         from_calendar.add_css_class('stats-calendar')
         from_popover = Gtk.Popover()
         from_popover.set_child(from_calendar)
         from_date_button.set_popover(from_popover)
-        from_calendar.connect('day-selected', self._on_from_date_selected, from_date_button, from_popover)
-        self._sync_calendar_on_day_click(from_calendar, self._on_from_date_selected, from_date_button, from_popover)
+        from_calendar.connect('day-selected', self._on_from_date_selected, from_date_button, from_popover, date_row)
+        self._sync_calendar_on_day_click(from_calendar, self._on_from_date_selected, from_date_button, from_popover, date_row)
 
         dates_box.append(from_date_button)
 
-        # to/end
+        # to/end + clear
+        end_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
+
         to_date_button = Gtk.MenuButton()
         to_date_button.set_label("End Date")
+        to_date_button.set_hexpand(True)
         to_date_button.add_css_class('stats-date-button')
         to_date_button.add_css_class('stats-to-date-button')
+        self._ellipsize_button_label(to_date_button)
 
         to_calendar = Gtk.Calendar()
         to_calendar.add_css_class('stats-calendar')
         to_popover = Gtk.Popover()
         to_popover.set_child(to_calendar)
         to_date_button.set_popover(to_popover)
-        to_calendar.connect('day-selected', self._on_to_date_selected, to_date_button, to_popover)
-        self._sync_calendar_on_day_click(to_calendar, self._on_to_date_selected, to_date_button, to_popover)
+        to_calendar.connect('day-selected', self._on_to_date_selected, to_date_button, to_popover, date_row)
+        self._sync_calendar_on_day_click(to_calendar, self._on_to_date_selected, to_date_button, to_popover, date_row)
 
-        dates_box.append(to_date_button)
+        end_row.append(to_date_button)
 
         # clear button
         clear_dates_button = Gtk.Button()
@@ -102,77 +105,43 @@ class StatsFilters:
         clear_dates_button.set_tooltip_text('Clear date range')
         clear_dates_button.add_css_class('stats-clear-dates-button')
         clear_dates_button.connect(
-            'clicked', self._on_clear_dates_clicked, from_date_button, to_date_button
+            'clicked', self._on_clear_dates_clicked, from_date_button, to_date_button, date_row
         )
-        dates_box.append(clear_dates_button)
+        end_row.append(clear_dates_button)
 
-        dates_container.append(date_label)
-        dates_container.append(dates_box)
-        box.append(dates_container)
+        dates_box.append(end_row)
+
+        date_row.add_row(dates_box)
+        group.add(date_row)
 
         # title
-        title_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
-        title_box.add_css_class('stats-title-box')
-        title_label = Gtk.Label(label="Title:")
-        title_label.set_xalign(0.0)
-        title_label.add_css_class('stats-filter-label')
-        title_entry = Gtk.Entry()
-        title_entry.set_placeholder_text('"My 2025 iPod Wrapped"!')
-        title_entry.add_css_class('stats-title-entry')
-        title_entry.connect('changed', self._on_title_entry_changed)
-        title_box.append(title_label)
-        title_box.append(title_entry)
+        title_row = Adw.EntryRow()
+        title_row.set_title('Title (e.g. "My 2025 iPod Wrapped"!)')
+        title_row.add_css_class('stats-title-entry')
+        title_row.connect('changed', self._on_title_entry_changed)
+        group.add(title_row)
 
-        box.append(title_box)
+        return group
 
-        return box
-
-    def _create_stat_filter_box(self) -> Gtk.Box:
-        """Creates the Top 'x' filter boxes.
+    def _create_stat_filter_box(self) -> Adw.PreferencesGroup:
+        """Creates the Top 'x' filter rows.
 
         Returns:
-            Gtk.Box: A box with all the filter boxes
+            Adw.PreferencesGroup: A group with all the stat count rows
         """
-        # setup box
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        box.add_css_class('stats-stat-filter-box')
+        group = Adw.PreferencesGroup()
+        group.set_title("Choose Your Stats")
 
-        # title
-        title = Gtk.Label()
-        title.set_label("Choose Your Stats")
-        title.set_xalign(0.0)
-        title.add_css_class('stats-filter-box-title')
-        box.append(title)
-
-        # subtitle
-        # subtitle = Gtk.Label(label="N.B. In visual mode, can only select 2 stats")
-        # subtitle.set_xalign(0.0)
-        # subtitle.add_css_class('stats-filter-box-subtitle')
-        # box.append(subtitle)
-
-        # stat boxes
         stats = ['artists', 'albums', 'songs', 'genres']
         for stat in stats:
-            stat_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
-            stat_box.add_css_class('stats-indiv-stat-box')
-
-            bullet = Gtk.Label(label="\u2022")
-            bullet.add_css_class('stats-bullet')
             adjustment = Gtk.Adjustment(value=self.DEFAULT_MAX, lower=0, upper=100, step_increment=1, page_increment=10)
-            stat_entry = Gtk.SpinButton(adjustment=adjustment, digits=0, numeric=True)
-            stat_entry.set_value(self.DEFAULT_MAX)
-            stat_label = Gtk.Label()
-            stat_label.set_use_markup(True)
-            stat_label.set_markup(f"Top <u>{int(self.DEFAULT_MAX)}</u> {stat}")
+            stat_row = Adw.SpinRow.new(adjustment, climb_rate=1, digits=0)
+            stat_row.set_title(f"Top {stat.capitalize()}")
+            stat_row.set_value(self.DEFAULT_MAX)
+            stat_row.connect('notify::value', self._on_stat_row_changed, stat)
+            group.add(stat_row)
 
-            stat_entry.connect('value-changed', self._on_stat_entry_changed, stat_label, stat)
-
-            stat_box.append(bullet)
-            stat_box.append(stat_entry)
-            stat_box.append(stat_label)
-            box.append(stat_box)
-
-        return box
+        return group
 
     def _on_mode_dropdown_changed(self, dropdown: Gtk.DropDown, _pspec) -> None:
         # update filter
@@ -189,20 +158,40 @@ class StatsFilters:
         self,
         button: Gtk.Button,
         from_date_button: Gtk.MenuButton,
-        to_date_button: Gtk.MenuButton
+        to_date_button: Gtk.MenuButton,
+        date_row: Adw.ExpanderRow
     ) -> None:
         self.filters['start_date'] = None
         self.filters['end_date'] = None
         from_date_button.set_label("Start Date")
         to_date_button.set_label("End Date")
+        date_row.set_subtitle("Not set")
 
-    def _on_stat_entry_changed(self, spin_button: Gtk.SpinButton, label: Gtk.Label, stat: str) -> None:
-        # update label
-        value = int(spin_button.get_value())
-        stat_text = stat[:-1] if value == 1 else stat
-        label.set_markup(f"Top <u>{value}</u> {stat_text}")
-        # update stat
-        self.filters[f"max_{stat}"] = value
+    def _ellipsize_button_label(self, button: Gtk.Widget) -> None:
+        """Shrink/ellipsize a button's label"""
+        child = button.get_first_child()
+        while child is not None:
+            if isinstance(child, Gtk.Label):
+                child.set_ellipsize(Pango.EllipsizeMode.END)
+                child.set_width_chars(0)
+                return
+            self._ellipsize_button_label(child)
+            child = child.get_next_sibling()
+
+    def _update_date_row_subtitle(self, date_row: Adw.ExpanderRow) -> None:
+        start = self.filters['start_date']
+        end = self.filters['end_date']
+        if not start and not end:
+            date_row.set_subtitle("Not set")
+            return
+
+        def fmt(d):
+            return f"{d.get_year()}-{d.get_month():02d}-{d.get_day_of_month():02d}" if d else "..."
+
+        date_row.set_subtitle(f"{fmt(start)} → {fmt(end)}")
+
+    def _on_stat_row_changed(self, spin_row: Adw.SpinRow, _pspec, stat: str) -> None:
+        self.filters[f"max_{stat}"] = int(spin_row.get_value())
 
     def _glib_date_to_unix(self, glib_date, end_of_day: bool = False) -> int:
         """Convert a GLib.DateTime from Gtk.Calendar to a unix timestamp (int)"""
@@ -216,7 +205,7 @@ class StatsFilters:
             dt = datetime.datetime(year, month, day, 0, 0, 0)
         return int(dt.timestamp())
 
-    def _sync_calendar_on_day_click(self, calendar: Gtk.Calendar, callback, button: Gtk.MenuButton, popover: Gtk.Popover) -> None:
+    def _sync_calendar_on_day_click(self, calendar: Gtk.Calendar, callback, *callback_args) -> None:
         """Ensures clicking any day in the calendar applies it, even the
         already-selected day.
         """
@@ -234,26 +223,28 @@ class StatsFilters:
         def on_released(gesture, n_press, x, y):
             picked = day_grid.pick(x, y, Gtk.PickFlags.DEFAULT)
             if picked is not None and picked.has_css_class('day-number'):
-                GLib.idle_add(lambda: (callback(calendar, button, popover), False)[1])
+                GLib.idle_add(lambda: (callback(calendar, *callback_args), False)[1])
 
         gesture = Gtk.GestureClick()
         gesture.connect('released', on_released)
         day_grid.add_controller(gesture)
 
-    def _on_from_date_selected(self, calendar: Gtk.Calendar, button: Gtk.MenuButton, popover: Gtk.Popover) -> None:
+    def _on_from_date_selected(self, calendar: Gtk.Calendar, button: Gtk.MenuButton, popover: Gtk.Popover, date_row: Adw.ExpanderRow) -> None:
         # update label
         date = calendar.get_date()
         button.set_label(f"{date.get_year()}-{date.get_month():02d}-{date.get_day_of_month():02d}")
         # update stat
         self.filters['start_date'] = date
+        self._update_date_row_subtitle(date_row)
         popover.popdown()
 
-    def _on_to_date_selected(self, calendar: Gtk.Calendar, button: Gtk.MenuButton, popover: Gtk.Popover) -> None:
+    def _on_to_date_selected(self, calendar: Gtk.Calendar, button: Gtk.MenuButton, popover: Gtk.Popover, date_row: Adw.ExpanderRow) -> None:
         # update label
         date = calendar.get_date()
         button.set_label(f"{date.get_year()}-{date.get_month():02d}-{date.get_day_of_month():02d}")
         # update stat
         self.filters['end_date'] = date
+        self._update_date_row_subtitle(date_row)
         popover.popdown()
 
     def _clear_pane(self, pane: Gtk.Box) -> None:
@@ -279,8 +270,8 @@ class StatsFilters:
         else:
             return results
 
-    def _nerd_mode_stats_view(self, results: dict) -> GtkSource.View:
-        """Creates a JSON code block view of the given results"""
+    def _nerd_mode_stats_view(self, results: dict) -> Gtk.Widget:
+        """Creates a card-wrapped JSON code block view of the given results"""
         # setup lang + syntax
         source_manager = GtkSource.LanguageManager.get_default()
         json_lang = source_manager.get_language("json")
@@ -294,11 +285,11 @@ class StatsFilters:
         text = json.dumps(cleaned_results, indent=4, ensure_ascii=False)
         buffer.set_text(text, len(text))
 
-        # set light mode
+        # dark mode <3
         scheme_manager = GtkSource.StyleSchemeManager.get_default()
-        dark_mode = scheme_manager.get_scheme("solarized-light")
-        if dark_mode:
-            buffer.set_style_scheme(dark_mode)
+        dark_scheme = scheme_manager.get_scheme("Adwaita-dark")
+        if dark_scheme:
+            buffer.set_style_scheme(dark_scheme)
 
         # finish code block setup
         source_view = GtkSource.View(buffer=buffer)
@@ -306,7 +297,12 @@ class StatsFilters:
         source_view.set_editable(False)
         source_view.set_wrap_mode(Gtk.WrapMode.WORD)
         source_view.add_css_class('nerd-mode-json-view')
-        return source_view
+
+        # card wrapper
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        card.add_css_class('nerd-mode-json-card')
+        card.append(source_view)
+        return card
 
     def _show_stats(self, stats_pane: Gtk.Box) -> None:
         """Calculates stats based on self.filters and displays them
@@ -365,14 +361,14 @@ class StatsFilters:
 
         if mode == 'nerd':
             # nerd mode -- json
-            source_view = self._nerd_mode_stats_view(results)
-            stats_pane.append(source_view)
+            stats_view = self._nerd_mode_stats_view(results)
+            stats_pane.append(stats_view)
 
     def create_wrapped_box(self, stats_pane: Gtk.Box) -> Gtk.Box:
         """Creates a box with all the Wrapped page filters
         and displays the search results in the given stats pane"""
         # setup
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
         box.add_css_class('stats-pg-filters')
 
         # add sub-boxes

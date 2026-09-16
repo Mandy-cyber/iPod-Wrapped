@@ -443,86 +443,41 @@ headerbar viewswitcher label {
 .edit-genres-dialog dropdown,
 .edit-genres-dialog button { font-size: 10px; }
 
-.stats-filter-box {
-    margin-bottom: 15px;
-}
-
-.stats-filter-label {
-    font-size: 11px;
-    font-weight: 400;
-    min-width: 80px;
-    margin-right: 5px;
-}
-
-.stats-mode-box,
-.stats-dates-container,
-.stats-title-box {
-    margin-bottom: 5px;
-}
-
-/* .stats-mode-dropdown {
-    min-width: 150px;
-}
-
-.stats-date-button {
-    min-width: 120px;
-    padding: 4px 10px;
-} */
-
-.stats-title-entry {
-    min-width: 125px;
-}
-
 .stats-clear-dates-button {
     padding: 4px;
     color: #e01b24;
 }
 
-.stats-stat-filter-box {
-    margin-top: 20px;
-}
-
-.stats-filter-box-title {
-    font-size: 18px;
-    font-weight: 500;
-    margin-bottom: 10px;
-}
-/* 
-.stats-filter-box-subtitle {
-    font-size: 10px;
-    font-weight: 300;
-    color: #923a78;
-    margin-bottom: 8px;
-} */
-
-.stats-indiv-stat-box {
-    margin-bottom: 5px;
-}
-
-.stats-bullet {
-    font-size: 14px;
-    margin-right: 8px;
-    min-width: 10px;
-}
-
-.stats-indiv-stat-box spinbutton {
-    margin-right: 8px;
-}
-
-.stats-indiv-stat-box label {
-    font-size: 12px;
-}
-
 .stats-pg-generate-btn {
     margin-top: 30px;
+    background-color: #923a78;
+    color: #fff;
 }
 
 .stats-pg-generate-btn:hover {
-    background-color: #923a78;
+    background-color: #a8447f;
+}
+
+.nerd-mode-json-card {
+    margin: 15px;
+    padding: 12px;
+    border-radius: 8px;
+    background-color: #232326;
 }
 
 .wrapped-page {
     margin: 0;
+}
+
+.wrapped-sidebar-toggle {
+    background-color: #923a78;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+}
+
+.wrapped-sidebar-toggle:hover {
+    background-color: #a8447f;
 }
 
 .generated-stats-pane {
@@ -641,10 +596,6 @@ headerbar viewswitcher label {
 .scale-0 .song-page-artist-label { font-size: 9px; }
 .scale-0 .song-page-stats-label { font-size: 9px; }
 .scale-0 .song-page-genres-label { font-size: 9px; }
-.scale-0 .stats-filter-label { font-size: 9px; }
-.scale-0 .stats-filter-box-title { font-size: 15px; }
-.scale-0 .stats-bullet { font-size: 12px; }
-.scale-0 .stats-indiv-stat-box label { font-size: 10px; }
 .scale-0 .start-wrapped-title,
 .scale-0 .settings-title { font-size: 15px; }
 .scale-0 .start-wrapped-subtitle,
@@ -688,10 +639,6 @@ headerbar viewswitcher label {
 .scale-1 .song-page-artist-label { font-size: 10px; }
 .scale-1 .song-page-stats-label { font-size: 10px; }
 .scale-1 .song-page-genres-label { font-size: 10px; }
-.scale-1 .stats-filter-label { font-size: 10px; }
-.scale-1 .stats-filter-box-title { font-size: 17px; }
-.scale-1 .stats-bullet { font-size: 13px; }
-.scale-1 .stats-indiv-stat-box label { font-size: 11px; }
 .scale-1 .start-wrapped-title,
 .scale-1 .settings-title { font-size: 17px; }
 .scale-1 .start-wrapped-subtitle,
@@ -735,10 +682,6 @@ headerbar viewswitcher label {
 .scale-3 .song-page-artist-label { font-size: 12px; }
 .scale-3 .song-page-stats-label { font-size: 12px; }
 .scale-3 .song-page-genres-label { font-size: 12px; }
-.scale-3 .stats-filter-label { font-size: 12px; }
-.scale-3 .stats-filter-box-title { font-size: 20px; }
-.scale-3 .stats-bullet { font-size: 16px; }
-.scale-3 .stats-indiv-stat-box label { font-size: 13px; }
 .scale-3 .start-wrapped-title,
 .scale-3 .settings-title { font-size: 20px; }
 .scale-3 .start-wrapped-subtitle,
@@ -782,10 +725,6 @@ headerbar viewswitcher label {
 .scale-4 .song-page-artist-label { font-size: 14px; }
 .scale-4 .song-page-stats-label { font-size: 14px; }
 .scale-4 .song-page-genres-label { font-size: 14px; }
-.scale-4 .stats-filter-label { font-size: 14px; }
-.scale-4 .stats-filter-box-title { font-size: 23px; }
-.scale-4 .stats-bullet { font-size: 18px; }
-.scale-4 .stats-indiv-stat-box label { font-size: 15px; }
 .scale-4 .start-wrapped-title,
 .scale-4 .settings-title { font-size: 23px; }
 .scale-4 .start-wrapped-subtitle,
@@ -829,10 +768,6 @@ headerbar viewswitcher label {
 .scale-5 .song-page-artist-label { font-size: 16px; }
 .scale-5 .song-page-stats-label { font-size: 16px; }
 .scale-5 .song-page-genres-label { font-size: 16px; }
-.scale-5 .stats-filter-label { font-size: 16px; }
-.scale-5 .stats-filter-box-title { font-size: 27px; }
-.scale-5 .stats-bullet { font-size: 21px; }
-.scale-5 .stats-indiv-stat-box label { font-size: 18px; }
 .scale-5 .start-wrapped-title,
 .scale-5 .settings-title { font-size: 27px; }
 .scale-5 .start-wrapped-subtitle,
@@ -876,10 +811,6 @@ headerbar viewswitcher label {
 .scale-6 .song-page-artist-label { font-size: 19px; }
 .scale-6 .song-page-stats-label { font-size: 19px; }
 .scale-6 .song-page-genres-label { font-size: 19px; }
-.scale-6 .stats-filter-label { font-size: 19px; }
-.scale-6 .stats-filter-box-title { font-size: 31px; }
-.scale-6 .stats-bullet { font-size: 24px; }
-.scale-6 .stats-indiv-stat-box label { font-size: 21px; }
 .scale-6 .start-wrapped-title,
 .scale-6 .settings-title { font-size: 31px; }
 .scale-6 .start-wrapped-subtitle,
@@ -923,10 +854,6 @@ headerbar viewswitcher label {
 .scale-7 .song-page-artist-label { font-size: 22px; }
 .scale-7 .song-page-stats-label { font-size: 22px; }
 .scale-7 .song-page-genres-label { font-size: 22px; }
-.scale-7 .stats-filter-label { font-size: 22px; }
-.scale-7 .stats-filter-box-title { font-size: 36px; }
-.scale-7 .stats-bullet { font-size: 28px; }
-.scale-7 .stats-indiv-stat-box label { font-size: 24px; }
 .scale-7 .start-wrapped-title,
 .scale-7 .settings-title { font-size: 36px; }
 .scale-7 .start-wrapped-subtitle,
@@ -970,10 +897,6 @@ headerbar viewswitcher label {
 .scale-8 .song-page-artist-label { font-size: 25px; }
 .scale-8 .song-page-stats-label { font-size: 25px; }
 .scale-8 .song-page-genres-label { font-size: 25px; }
-.scale-8 .stats-filter-label { font-size: 25px; }
-.scale-8 .stats-filter-box-title { font-size: 41px; }
-.scale-8 .stats-bullet { font-size: 32px; }
-.scale-8 .stats-indiv-stat-box label { font-size: 28px; }
 .scale-8 .start-wrapped-title,
 .scale-8 .settings-title { font-size: 41px; }
 .scale-8 .start-wrapped-subtitle,
