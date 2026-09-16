@@ -876,6 +876,10 @@ def find_top_genres(
 ) -> List[dict]:
     """Finds the top n genres listened to based on total_elapsed_ms.
 
+    For the curious cat: A song's elapsed time is split evenly across all
+    of its tagged genres, so a multi-genre song doesn't inflate every one 
+    of its genres and genre totals can't exceed real total listening time.
+
     Args:
         db_type: the type of database being used
         album_art_dir: the directory where album art is stored
@@ -899,38 +903,42 @@ def find_top_genres(
     if not stats:
         return []
 
-    # aggregate by genre
+    # aggregate by genre, splitting each song's elapsed time evenly across
+    # its tags; key on lowercased genre name for consistent grouping
+    # (matches map_genre_to_songs), but keep the first-seen casing to display
     genre_stats = {}
     for song in stats:
         genres_str = song.get('genres', '')
         if not genres_str:
             continue
 
-        elapsed = song.get('total_elapsed_ms', 0)
-        for genre in genres_str.split(','):
-            genre = genre.strip()
-            if not genre:
-                continue
+        genre_names = [g.strip() if g.strip() else 'unknown' for g in genres_str.split(',')]
+        elapsed_per_genre = song.get('total_elapsed_ms', 0) / len(genre_names)
 
-            if genre not in genre_stats:
-                genre_stats[genre] = {
-                    'total_elapsed_ms': 0,
+        for genre in genre_names:
+            key = genre.lower()
+            if key not in genre_stats:
+                genre_stats[key] = {
+                    'display': genre,
+                    'total_elapsed_ms': 0.0,
                     'album_art': find_album_art(song.get('album', ''), album_art_dir)
                 }
-            genre_stats[genre]['total_elapsed_ms'] += elapsed
+            genre_stats[key]['total_elapsed_ms'] += elapsed_per_genre
 
-    # sort and get top n
+    # drop genres with no actual listening time, sort by time desc with a
+    # deterministic alphabetical tiebreaker, then get top n
+    active_genres = [(k, d) for k, d in genre_stats.items() if d['total_elapsed_ms'] > 0]
     sorted_genres = sorted(
-        genre_stats.items(), key=lambda x: x[1]['total_elapsed_ms'], reverse=True
+        active_genres, key=lambda x: (-x[1]['total_elapsed_ms'], x[1]['display'].lower())
     )[:n]
 
     return [
         {
-            'genre': genre,
-            'total_elapsed_mins': data['total_elapsed_ms'] // 60000,
+            'genre': data['display'],
+            'total_elapsed_mins': int(data['total_elapsed_ms'] // 60000),
             'album_art': data['album_art']
         }
-        for genre, data in sorted_genres
+        for _, data in sorted_genres
     ]
 
 def find_top_artists(
@@ -981,9 +989,11 @@ def find_top_artists(
             }
         artist_stats[artist]['total_elapsed_ms'] += elapsed
 
-    # sort and get top n
+    # drop artists with no actual listening time, sort by time desc with a
+    # deterministic alphabetical tiebreaker, then get top n
+    active_artists = [(a, d) for a, d in artist_stats.items() if d['total_elapsed_ms'] > 0]
     sorted_artists = sorted(
-        artist_stats.items(), key=lambda x: x[1]['total_elapsed_ms'], reverse=True
+        active_artists, key=lambda x: (-x[1]['total_elapsed_ms'], x[0].lower())
     )[:n]
 
     return [
@@ -1045,9 +1055,11 @@ def find_top_albums(
             }
         album_stats[album_key]['total_elapsed_ms'] += elapsed
 
-    # sort and get top n
+    # drop albums with no actual listening time, sort by time desc with a
+    # deterministic alphabetical tiebreaker, then get top n
+    active_albums = [(k, d) for k, d in album_stats.items() if d['total_elapsed_ms'] > 0]
     sorted_albums = sorted(
-        album_stats.items(), key=lambda x: x[1]['total_elapsed_ms'], reverse=True
+        active_albums, key=lambda x: (-x[1]['total_elapsed_ms'], x[0][0].lower())
     )[:n]
 
     return [
@@ -1093,8 +1105,12 @@ def find_top_songs(
     if not stats:
         return []
 
-    # sort by total_plays and get top n
-    sorted_songs = sorted(stats, key=lambda x: x.get('total_plays', 0), reverse=True)[:n]
+    # drop songs with no valid plays, sort by play count desc with a
+    # deterministic alphabetical tiebreaker, then get top n
+    active_songs = [s for s in stats if s.get('total_plays', 0) > 0]
+    sorted_songs = sorted(
+        active_songs, key=lambda x: (-x.get('total_plays', 0), x.get('song', '').lower())
+    )[:n]
 
     return [
         {

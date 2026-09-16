@@ -8,6 +8,11 @@ SERVICE_NAME = 'ipod-wrapped'
 RBOX_LOG_PATTERN = r'^(\d+):(\d+):(\d+):(.+)$'
 SONG_EXTENSIONS = ['.mp3', '.flac', '.ogg', '.wav', '.m4a', '.aac', '.alac', '.aiff', '.opus', '.wma', '.ape', '.wv', '.mpc', '.dsf', '.dsd', '.tta']
 
+# mirrors Last.fm's scrobble rules
+VALID_PLAY_MIN_SECONDS = 30
+VALID_PLAY_RATIO = 0.5
+VALID_PLAY_MAX_SECONDS = 240
+
 # env. stuff
 APPIMAGE = os.environ.get("APPIMAGE")
 

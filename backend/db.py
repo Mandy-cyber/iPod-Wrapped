@@ -6,10 +6,13 @@ import sqlite3
 from time import time
 from typing import List, Dict, Optional, Tuple, Any
 from .constants import (
-    DB_TYPE, 
-    BATCH_SIZE, 
+    DB_TYPE,
+    BATCH_SIZE,
     DEFAULT_DB_PATH,
-    DEFAULT_ALBUM_ART_DIR
+    DEFAULT_ALBUM_ART_DIR,
+    VALID_PLAY_MIN_SECONDS,
+    VALID_PLAY_RATIO,
+    VALID_PLAY_MAX_SECONDS,
 )
 from .schema import (
     SQLITE_SONGS_TABLE, SQLITE_PLAYS_TABLE, SQLITE_METADATA_TABLE,
@@ -495,7 +498,12 @@ def _aggregate_play_stats(
 
     # build query
     cursor, _ = db_accessories
-    conditions = []
+    min_ms = VALID_PLAY_MIN_SECONDS * 1000
+    max_ms = VALID_PLAY_MAX_SECONDS * 1000
+    conditions = [f'''(
+        (length_ms IS NOT NULL AND length_ms > {min_ms} AND elapsed_ms >= MIN(length_ms * {VALID_PLAY_RATIO}, {max_ms}))
+        OR ((length_ms IS NULL OR length_ms <= {min_ms}) AND elapsed_ms >= {min_ms})
+    )''']
     params = []
 
     if start_date is not None:
@@ -505,7 +513,7 @@ def _aggregate_play_stats(
         conditions.append('timestamp <= ?')
         params.append(end_date)
 
-    where_clause = ('WHERE ' + ' AND '.join(conditions)) if conditions else ''
+    where_clause = 'WHERE ' + ' AND '.join(conditions)
 
     # execute
     cursor.execute(f'''
