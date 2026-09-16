@@ -399,7 +399,8 @@ headerbar viewswitcher label {
     background-color: #2a2a2e;
     min-width: 44px;
     min-height: 44px;
-    -gtk-icon-size: 24px;
+    padding: 0;
+    -gtk-icon-size: 28px;
 }
 
 .nav-menu-icon:hover,

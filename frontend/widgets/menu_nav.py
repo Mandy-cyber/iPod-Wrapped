@@ -7,8 +7,6 @@ from gi.repository import Gtk, Adw, GLib
 from .sync_box import create_sync_box_widgets
 from .settings import create_settings_dialog
 
-# TODO: nav icons (menu/start/settings/about) still look small/uncentered
-# despite bigger -gtk-icon-size + forcing halign=CENTER here - unresolved
 def _center_icon(button: Gtk.Button) -> None:
     icon = button.get_first_child()
     if icon is not None:
@@ -64,7 +62,7 @@ def _create_extended_menu_nav(window: Gtk.ApplicationWindow,
 
     btn_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
     btn_box.set_margin_end(10)
-    btn_box.set_margin_bottom(50)
+    btn_box.set_margin_bottom(64)
 
     revealer.set_child(btn_box)
 
