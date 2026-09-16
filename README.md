@@ -36,7 +36,7 @@
 - [ ] Should have ability to zoom-in/zoom-out of nerd mode json
 - [ ] Date range should have option to quickly select This Week/This Month/This Year
 - [ ] Total_listening_time stat should be closer to the top of the nerd mode json
-- [ ] (MAJOR PRIORITY) Need to do research on how best to actually calculate the stats. Like what is an accurate 'top <x>' calculated from, etc.
+- [x] (MAJOR PRIORITY) Need to do research on how best to actually calculate the stats. Like what is an accurate 'top <x>' calculated from, etc.
 - [ ] Small link above the 'Generate' button saying 'How is this calculated?', opens a pop-up explaining the above calculations
 
 ### Settings Page
@@ -49,6 +49,7 @@
 ### Toolbar
 - [ ] When toolbar is collapsed because of screen size there should be text next to the icon like "Filter/Sort/Search"
 - [ ] When toolbar is collapsed, the popup should fit within the screen of the app and not extend outside of the app. Especially important for when i put this on a very tiny screen in full-screen mode.
+- [ ] When tested on a touchscreen only device, the popup never collapses even when you click outside of it or something else
 
 
 ### Misc
