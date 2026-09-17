@@ -45,12 +45,21 @@
   - [ ] Credentials/Secrets page
   - [ ] Advanced settings page
   - [ ] (TBD)
+     
+## Playlists Page
+- [ ] Needs to exist lol...
+- [ ] Ability to add/edit/delete playlists
+- [ ] Add entire albums or other playlists into another playlist
+- [ ] Add an individual song into another playlist
+- [ ] Sync generated playlist with your rockbox device (i.e. send the `.m3u8` file to the Playlists folder)
+- [ ] Auto-generate playlists with songs from your wrapped (?)
+- [ ] More TBD
 
 ### Toolbar
 - [ ] When toolbar is collapsed because of screen size there should be text next to the icon like "Filter/Sort/Search"
 - [ ] When toolbar is collapsed, the popup should fit within the screen of the app and not extend outside of the app. Especially important for when i put this on a very tiny screen in full-screen mode.
 - [ ] When tested on a touchscreen only device, the popup never collapses even when you click outside of it or something else
 
-
 ### Misc
 - [ ] Ability to upload a `.png` or `.jpg` for a missing album cover
+- [ ] Header bar page names should collapse into burger icon or something when page gets too small (i.e. need it to be mobile responsive vaguely)
