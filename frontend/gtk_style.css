@@ -502,6 +502,23 @@ row.expander:checked .expander-row-arrow {
     background-color: #232326;
 }
 
+.nerd-mode-json-toolbar {
+    padding: 4px 6px;
+    border-radius: 6px;
+    background-color: rgba(27, 27, 30, 0.85);
+}
+
+.nerd-mode-json-toolbar button {
+    min-width: 22px;
+    min-height: 22px;
+    padding: 0;
+}
+
+.nerd-mode-zoom-label {
+    font-size: 9px;
+    min-width: 30px;
+}
+
 .wrapped-page {
     margin: 0;
 }
@@ -733,9 +750,6 @@ row.expander:checked .expander-row-arrow {
 .scale-3 .settings-subtitle { font-size: 16px; }
 .scale-3 .start-wrapped-explainer,
 .scale-3 .settings-explainer { font-size: 12px; }
-.scale-3 .calc-explainer-heading { font-size: 15px; }
-.scale-3 .stats-pg-filters button.calc-explainer-link,
-.scale-3 .calc-explainer-example { font-size: 10px; }
 .scale-3 .settings-status { font-size: 16px; }
 .scale-3 headerbar viewswitcher button { font-size: 9px; min-height: 20px; min-width: 45px; }
 .scale-3 .songs-table-cell { font-size: 13px; }
@@ -775,9 +789,6 @@ row.expander:checked .expander-row-arrow {
 .scale-4 .settings-subtitle { font-size: 18px; }
 .scale-4 .start-wrapped-explainer,
 .scale-4 .settings-explainer { font-size: 14px; }
-.scale-4 .calc-explainer-heading { font-size: 17px; }
-.scale-4 .stats-pg-filters button.calc-explainer-link,
-.scale-4 .calc-explainer-example { font-size: 12px; }
 .scale-4 .settings-status { font-size: 18px; }
 .scale-4 headerbar viewswitcher button { font-size: 10px; min-height: 23px; min-width: 51px; }
 .scale-4 .songs-table-cell { font-size: 15px; }
@@ -817,9 +828,6 @@ row.expander:checked .expander-row-arrow {
 .scale-5 .settings-subtitle { font-size: 21px; }
 .scale-5 .start-wrapped-explainer,
 .scale-5 .settings-explainer { font-size: 16px; }
-.scale-5 .calc-explainer-heading { font-size: 19px; }
-.scale-5 .stats-pg-filters button.calc-explainer-link,
-.scale-5 .calc-explainer-example { font-size: 13px; }
 .scale-5 .settings-status { font-size: 21px; }
 .scale-5 headerbar viewswitcher button { font-size: 12px; min-height: 27px; min-width: 59px; }
 .scale-5 .songs-table-cell { font-size: 18px; }
@@ -859,9 +867,6 @@ row.expander:checked .expander-row-arrow {
 .scale-6 .settings-subtitle { font-size: 24px; }
 .scale-6 .start-wrapped-explainer,
 .scale-6 .settings-explainer { font-size: 19px; }
-.scale-6 .calc-explainer-heading { font-size: 22px; }
-.scale-6 .stats-pg-filters button.calc-explainer-link,
-.scale-6 .calc-explainer-example { font-size: 15px; }
 .scale-6 .settings-status { font-size: 24px; }
 .scale-6 headerbar viewswitcher button { font-size: 14px; min-height: 31px; min-width: 69px; }
 .scale-6 .songs-table-cell { font-size: 21px; }
@@ -901,9 +906,6 @@ row.expander:checked .expander-row-arrow {
 .scale-7 .settings-subtitle { font-size: 28px; }
 .scale-7 .start-wrapped-explainer,
 .scale-7 .settings-explainer { font-size: 22px; }
-.scale-7 .calc-explainer-heading { font-size: 26px; }
-.scale-7 .stats-pg-filters button.calc-explainer-link,
-.scale-7 .calc-explainer-example { font-size: 18px; }
 .scale-7 .settings-status { font-size: 28px; }
 .scale-7 headerbar viewswitcher button { font-size: 16px; min-height: 36px; min-width: 80px; }
 .scale-7 .songs-table-cell { font-size: 24px; }
@@ -943,9 +945,6 @@ row.expander:checked .expander-row-arrow {
 .scale-8 .settings-subtitle { font-size: 32px; }
 .scale-8 .start-wrapped-explainer,
 .scale-8 .settings-explainer { font-size: 25px; }
-.scale-8 .calc-explainer-heading { font-size: 30px; }
-.scale-8 .stats-pg-filters button.calc-explainer-link,
-.scale-8 .calc-explainer-example { font-size: 21px; }
 .scale-8 .settings-status { font-size: 32px; }
 .scale-8 headerbar viewswitcher button { font-size: 18px; min-height: 41px; min-width: 92px; }
 .scale-8 .songs-table-cell { font-size: 28px; }

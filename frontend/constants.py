@@ -42,3 +42,11 @@ SORT_COLUMN_KEYS = {
     'plays': 'total_plays',
     'time': 'total_elapsed_ms',
 }
+
+# wrapped page
+WRAPPED_COLLAPSE_WIDTH = 640
+
+JSON_ZOOM_MIN_PX = 8
+JSON_ZOOM_MAX_PX = 24
+JSON_ZOOM_BASE_PX = 10
+JSON_ZOOM_STEP_PX = 2

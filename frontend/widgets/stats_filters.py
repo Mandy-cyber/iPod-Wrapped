@@ -7,9 +7,10 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 gi.require_version("GtkSource", "5")
 gi.require_version('Pango', '1.0')
-from gi.repository import Gtk, GtkSource, Adw, Pango, GLib
+from gi.repository import Gtk, GtkSource, Adw, Pango, GLib, Gdk
 
 from backend.helpers import find_top_genres, find_top_artists, find_top_albums, find_top_songs, load_stats_from_db, get_total_listening_time
+from ..constants import JSON_ZOOM_MIN_PX, JSON_ZOOM_MAX_PX, JSON_ZOOM_BASE_PX, JSON_ZOOM_STEP_PX
 
 class StatsFilters:
     """Represents a set of stats filters/entries to
@@ -30,6 +31,16 @@ class StatsFilters:
             'max_genres': self.DEFAULT_MAX,
         }
         self.stat_filter_box = None
+
+        # nerd-mode JSON zoom
+        self._json_zoom_px = JSON_ZOOM_BASE_PX
+        self._json_zoom_label = None
+        self._json_zoom_provider = Gtk.CssProvider()
+        display = Gdk.Display.get_default()
+        if display:
+            Gtk.StyleContext.add_provider_for_display(
+                display, self._json_zoom_provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
+            )
 
     def _create_metadata_filter_box(self) -> Adw.PreferencesGroup:
         """Creates the 'Mode', 'Date Range', and 'Title' filter rows.
@@ -351,10 +362,66 @@ class StatsFilters:
         source_view.add_css_class('nerd-mode-json-view')
 
         # card wrapper
+        overlay = Gtk.Overlay()
+        overlay.set_child(source_view)
+        overlay.add_overlay(self._create_json_zoom_controls())
+
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         card.add_css_class('nerd-mode-json-card')
-        card.append(source_view)
+        card.append(overlay)
+
+        self._apply_json_zoom()
         return card
+
+    def _create_json_zoom_controls(self) -> Gtk.Box:
+        """Creates the floating JSON view toolbar (zoom controls for now;
+        clipboard-copy and export icons will join this same toolbar later)"""
+        toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        toolbar.set_halign(Gtk.Align.END)
+        toolbar.set_valign(Gtk.Align.START)
+        toolbar.set_margin_top(8)
+        toolbar.set_margin_end(8)
+        toolbar.add_css_class('nerd-mode-json-toolbar')
+
+        zoom_out_btn = Gtk.Button()
+        zoom_out_btn.set_icon_name('zoom-out-symbolic')
+        zoom_out_btn.add_css_class('flat')
+        zoom_out_btn.add_css_class('circular')
+        zoom_out_btn.set_tooltip_text('Zoom out')
+        zoom_out_btn.connect('clicked', lambda btn: self._adjust_json_zoom(-JSON_ZOOM_STEP_PX))
+        toolbar.append(zoom_out_btn)
+
+        self._json_zoom_label = Gtk.Label()
+        self._json_zoom_label.add_css_class('nerd-mode-zoom-label')
+        toolbar.append(self._json_zoom_label)
+
+        zoom_in_btn = Gtk.Button()
+        zoom_in_btn.set_icon_name('zoom-in-symbolic')
+        zoom_in_btn.add_css_class('flat')
+        zoom_in_btn.add_css_class('circular')
+        zoom_in_btn.set_tooltip_text('Zoom in')
+        zoom_in_btn.connect('clicked', lambda btn: self._adjust_json_zoom(JSON_ZOOM_STEP_PX))
+        toolbar.append(zoom_in_btn)
+
+        self._update_json_zoom_label()
+        return toolbar
+
+    def _adjust_json_zoom(self, delta_px: int) -> None:
+        new_px = max(JSON_ZOOM_MIN_PX, min(JSON_ZOOM_MAX_PX, self._json_zoom_px + delta_px))
+        if new_px != self._json_zoom_px:
+            self._json_zoom_px = new_px
+            self._apply_json_zoom()
+            self._update_json_zoom_label()
+
+    def _apply_json_zoom(self) -> None:
+        self._json_zoom_provider.load_from_string(
+            f'.nerd-mode-json-view {{ font-size: {self._json_zoom_px}px; }}'
+        )
+
+    def _update_json_zoom_label(self) -> None:
+        if self._json_zoom_label is not None:
+            percent = round(self._json_zoom_px / JSON_ZOOM_BASE_PX * 100)
+            self._json_zoom_label.set_label(f"{percent}%")
 
     def _show_stats(self, stats_pane: Gtk.Box) -> None:
         """Calculates stats based on self.filters and displays them

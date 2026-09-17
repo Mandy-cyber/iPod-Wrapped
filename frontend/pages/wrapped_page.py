@@ -4,10 +4,7 @@ gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, GLib
 
 from ..widgets.stats_filters import StatsFilters
-
-# below this page width, the filter sidebar can no longer fit alongside
-# everything else, so let's collapse that baddie
-WRAPPED_COLLAPSE_WIDTH = 640
+from ..constants import WRAPPED_COLLAPSE_WIDTH
 
 
 class WrappedPage(Gtk.ScrolledWindow):
