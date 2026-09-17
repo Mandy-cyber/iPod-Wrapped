@@ -377,13 +377,105 @@ class StatsFilters:
         box.append(metadata_box)
         box.append(self.stat_filter_box)
 
-        # button
+        # calc explainer link + generate button
+        action_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+
+        calc_link = Gtk.Button()
+        calc_link.set_label("How is this calculated?")
+        calc_link.add_css_class('flat')
+        calc_link.add_css_class('dim-label')
+        calc_link.add_css_class('calc-explainer-link')
+        calc_link.set_halign(Gtk.Align.CENTER)
+        calc_link.connect('clicked', self._on_calc_explainer_clicked)
+        action_box.append(calc_link)
+
         generate_btn = Gtk.Button()
         generate_btn.set_label("Generate")
         generate_btn.set_size_request(60, 30)
         generate_btn.add_css_class('stats-pg-generate-btn')
         generate_btn.connect("clicked", lambda btn: self._show_stats(stats_pane))
+        action_box.append(generate_btn)
 
-        box.append(generate_btn)
+        box.append(action_box)
 
         return box
+
+    def _on_calc_explainer_clicked(self, button: Gtk.Button) -> None:
+        """Opens a dialog explaining how the Wrapped stats are calculated"""
+        dialog = Adw.Dialog()
+        dialog.set_title("How Is This Calculated?")
+        dialog.set_content_width(420)
+        dialog.set_content_height(500)
+
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        content.set_margin_top(10)
+        content.set_margin_bottom(20)
+        content.set_margin_start(20)
+        content.set_margin_end(20)
+
+        sections = [
+            (
+                "Valid plays",
+                'A play only counts if you listened to at least half the track, or 4 '
+                'minutes — whichever is shorter (tracks under 30 seconds need the '
+                'full 30). This mirrors Last.fm\'s scrobbling rule, and filters accidental '
+                'skips and button bumps out of every stat below, including total listening '
+                'time.',
+                'valid = elapsed ≥ min(length × 0.5, 4:00)\n'
+                '(elapsed ≥ 0:30 if length ≤ 0:30)\n\n'
+                'e.g. a 3:20 song needs ≥ 1:40 played; an 8:00 song\n'
+                'only needs the 4:00 cap, not half its length'
+            ),
+            (
+                "Top Songs vs. everything else",
+                'Top Songs ranks by how many times you played it. Top Artists, Albums, and '
+                'Genres rank by total time spent listening instead. This split matches how '
+                'Spotify Wrapped calculates its own Top lists.',
+                'e.g. "Song A" played 40× at 2 min each ranks above\n'
+                '"Song B" played 10× at 6 min each in Top Songs —\n'
+                'even though B was listened to longer overall'
+            ),
+            (
+                "Genres",
+                'A song tagged with multiple genres has its listening time split evenly '
+                'across them, so one multi-tagged song can\'t inflate several genres by its '
+                'full duration.',
+                'e.g. a song tagged "rock, pop, indie" with 30 min\n'
+                'listened credits 10 min each (30 ÷ 3) to Rock, Pop,\n'
+                'and Indie — not 30 min to each'
+            ),
+        ]
+
+        for heading, body, example in sections:
+            heading_label = Gtk.Label(label=heading)
+            heading_label.set_xalign(0.0)
+            heading_label.add_css_class('calc-explainer-heading')
+            content.append(heading_label)
+
+            body_label = Gtk.Label(label=body)
+            body_label.set_wrap(True)
+            body_label.set_xalign(0.0)
+            body_label.set_justify(Gtk.Justification.LEFT)
+            body_label.add_css_class('settings-explainer')
+            body_label.add_css_class('calc-explainer-body')
+            content.append(body_label)
+
+            example_label = Gtk.Label(label=example)
+            example_label.set_wrap(True)
+            example_label.set_xalign(0.0)
+            example_label.set_justify(Gtk.Justification.LEFT)
+            example_label.add_css_class('calc-explainer-example')
+            content.append(example_label)
+
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_vexpand(True)
+        scroller.set_child(content)
+
+        toolbar_view = Adw.ToolbarView()
+        toolbar_view.set_content(scroller)
+        header_bar = Adw.HeaderBar()
+        toolbar_view.add_top_bar(header_bar)
+
+        dialog.set_child(toolbar_view)
+        dialog.present(button)
