@@ -1,6 +1,7 @@
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
+from typing import Optional
 from gi.repository import Gtk, Adw, GLib
 
 from ..widgets.stats_filters import StatsFilters
@@ -10,12 +11,15 @@ from ..constants import WRAPPED_COLLAPSE_WIDTH
 class WrappedPage(Gtk.ScrolledWindow):
     """Page displaying wrapped statistics"""
 
-    def __init__(self, toggle_bottom_bar_callback=None):
+    def __init__(
+        self, toggle_bottom_bar_callback=None,
+        error_banner: Optional[Adw.Banner] = None, success_banner: Optional[Adw.Banner] = None
+    ):
         super().__init__()
 
         # setup
         self.toggle_bottom_bar = toggle_bottom_bar_callback
-        self.stats_filter = StatsFilters()
+        self.stats_filter = StatsFilters(error_banner, success_banner)
 
         self.add_css_class('page-area')
         self.add_css_class('wrapped-page')

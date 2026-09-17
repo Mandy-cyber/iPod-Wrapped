@@ -1,16 +1,18 @@
 import os
+import re
 import json
 import calendar as cal
-from typing import List, Union
+from typing import List, Optional, Union
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 gi.require_version("GtkSource", "5")
 gi.require_version('Pango', '1.0')
-from gi.repository import Gtk, GtkSource, Adw, Pango, GLib, Gdk
+from gi.repository import Gtk, GtkSource, Adw, Pango, GLib, Gdk, Gio
 
 from backend.helpers import find_top_genres, find_top_artists, find_top_albums, find_top_songs, load_stats_from_db, get_total_listening_time
 from ..constants import JSON_ZOOM_MIN_PX, JSON_ZOOM_MAX_PX, JSON_ZOOM_BASE_PX, JSON_ZOOM_STEP_PX
+from .banner import show_banner, hide_banner
 
 class StatsFilters:
     """Represents a set of stats filters/entries to
@@ -18,7 +20,9 @@ class StatsFilters:
 
     DEFAULT_MAX = 5
 
-    def __init__(self) -> None:
+    def __init__(
+        self, error_banner: Optional[Adw.Banner] = None, success_banner: Optional[Adw.Banner] = None
+    ) -> None:
         """Initialize default filters"""
         self.filters = {
             'mode': 'nerd',
@@ -31,6 +35,9 @@ class StatsFilters:
             'max_genres': self.DEFAULT_MAX,
         }
         self.stat_filter_box = None
+        self.error_banner = error_banner
+        self.success_banner = success_banner
+        self._last_json_text = ''
 
         # nerd-mode JSON zoom
         self._json_zoom_px = JSON_ZOOM_BASE_PX
@@ -347,6 +354,7 @@ class StatsFilters:
         cleaned_results = self._hide_album_art_field(results)
         text = json.dumps(cleaned_results, indent=4, ensure_ascii=False)
         buffer.set_text(text, len(text))
+        self._last_json_text = text
 
         # dark mode <3
         scheme_manager = GtkSource.StyleSchemeManager.get_default()
@@ -403,6 +411,27 @@ class StatsFilters:
         zoom_in_btn.connect('clicked', lambda btn: self._adjust_json_zoom(JSON_ZOOM_STEP_PX))
         toolbar.append(zoom_in_btn)
 
+        separator = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
+        separator.set_margin_top(2)
+        separator.set_margin_bottom(2)
+        toolbar.append(separator)
+
+        copy_btn = Gtk.Button()
+        copy_btn.set_icon_name('edit-copy-symbolic')
+        copy_btn.add_css_class('flat')
+        copy_btn.add_css_class('circular')
+        copy_btn.set_tooltip_text('Copy JSON to clipboard')
+        copy_btn.connect('clicked', self._on_copy_json_clicked)
+        toolbar.append(copy_btn)
+
+        export_btn = Gtk.Button()
+        export_btn.set_icon_name('document-save-symbolic')
+        export_btn.add_css_class('flat')
+        export_btn.add_css_class('circular')
+        export_btn.set_tooltip_text('Export JSON to file')
+        export_btn.connect('clicked', self._on_export_json_clicked)
+        toolbar.append(export_btn)
+
         self._update_json_zoom_label()
         return toolbar
 
@@ -422,6 +451,44 @@ class StatsFilters:
         if self._json_zoom_label is not None:
             percent = round(self._json_zoom_px / JSON_ZOOM_BASE_PX * 100)
             self._json_zoom_label.set_label(f"{percent}%")
+
+    def _default_json_filename(self) -> str:
+        title = self.filters.get('wrapped_title', '').strip()
+        safe_title = re.sub(r'[^\w\-]+', '_', title).strip('_') if title else ''
+        return f"{safe_title or 'ipod_wrapped'}.json"
+
+    def _on_copy_json_clicked(self, button: Gtk.Button) -> None:
+        if not self._last_json_text:
+            return
+        button.get_display().get_clipboard().set(self._last_json_text)
+        if self.success_banner:
+            show_banner(self.success_banner, "Copied JSON to clipboard")
+
+    def _on_export_json_clicked(self, button: Gtk.Button) -> None:
+        if not self._last_json_text:
+            return
+
+        dialog = Gtk.FileDialog()
+        dialog.set_initial_name(self._default_json_filename())
+        dialog.save(button.get_root(), None, self._on_export_json_save_finish)
+
+    def _on_export_json_save_finish(self, dialog: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
+        try:
+            file = dialog.save_finish(result)
+        except GLib.Error as e:
+            if not e.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
+                if self.error_banner:
+                    show_banner(self.error_banner, f"Failed to export JSON: {e.message}")
+            return
+
+        try:
+            with open(file.get_path(), 'w', encoding='utf-8') as f:
+                f.write(self._last_json_text)
+            if self.success_banner:
+                show_banner(self.success_banner, f"Exported to {file.get_basename()}")
+        except OSError as e:
+            if self.error_banner:
+                show_banner(self.error_banner, f"Failed to export JSON: {e}")
 
     def _show_stats(self, stats_pane: Gtk.Box) -> None:
         """Calculates stats based on self.filters and displays them

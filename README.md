@@ -30,8 +30,8 @@
   - [ ] Users should be able to change the colors of the backgrounds
   - [ ] The same cover art should not show multiple times on the same visual screen
 - [ ] Exporting & Copying
-  - [ ] Should have the ability to copy nerd mode json to clipboard
-  - [ ] Should have ability to export nerd mode json to `.json` file
+  - [x] Should have the ability to copy nerd mode json to clipboard
+  - [x] Should have ability to export nerd mode json to `.json` file
   - [ ] Should have ability to save one, selected, or all, of the visual mode pics (supported formats TBD)
 - [x] Should have ability to zoom-in/zoom-out of nerd mode json
 - [x] Date range should have option to quickly select This Week/This Month/This Year

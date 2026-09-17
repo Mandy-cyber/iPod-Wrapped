@@ -63,6 +63,10 @@ class MainWindow(Adw.ApplicationWindow):
         self.stack.set_vexpand(True)
         self.stack.set_hexpand(True)
 
+        # banner placeholders
+        self.error_banner = create_banner("", "error")
+        self.success_banner = create_banner("", "success")
+
         # add pages to stack
         start_time = datetime.now()
         print("Loading genres...")
@@ -72,7 +76,7 @@ class MainWindow(Adw.ApplicationWindow):
         print("Loading songs...")
         self.songs_page = SongsPage(self.toggle_bottom_bar)
         print("Loading wrapped...")
-        self.wrapped_page = WrappedPage(self.toggle_bottom_bar)
+        self.wrapped_page = WrappedPage(self.toggle_bottom_bar, self.error_banner, self.success_banner)
         print(f"Ready in {(datetime.now() - start_time).total_seconds():.2f}s")
 
         # page titles w/icons
@@ -94,10 +98,6 @@ class MainWindow(Adw.ApplicationWindow):
         # wrap stack in overlay for floating menu button
         self.overlay = Gtk.Overlay()
         self.overlay.set_child(self.stack)
-
-        # create banner placeholders
-        self.error_banner = create_banner("", "error")
-        self.success_banner = create_banner("", "success")
 
         # create menu nav button + 'Start Wrapped' dialog
         self.menu_btn, self.open_start_wrapped_dialog = create_menu_nav(
