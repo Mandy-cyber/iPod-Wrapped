@@ -111,6 +111,30 @@ class StatsFilters:
 
         dates_box.append(end_row)
 
+        # quick-select presets
+        preset_label = Gtk.Label(label="This:")
+        preset_label.set_xalign(0.0)
+        preset_label.add_css_class('dim-label')
+        preset_label.add_css_class('stats-date-preset-label')
+        preset_label.set_margin_top(6)
+        dates_box.append(preset_label)
+
+        preset_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
+        preset_row.set_margin_top(2)
+        for label, kind in [("Week", "week"), ("Month", "month"), ("Year", "year")]:
+            preset_btn = Gtk.Button(label=label)
+            preset_btn.set_hexpand(True)
+            preset_btn.add_css_class('stats-date-preset-button')
+            preset_btn.set_tooltip_text(f"This {label}")
+            self._ellipsize_button_label(preset_btn)
+            preset_btn.connect(
+                'clicked', self._on_date_preset_clicked, kind,
+                from_calendar, from_date_button, from_popover,
+                to_calendar, to_date_button, to_popover, date_row
+            )
+            preset_row.append(preset_btn)
+        dates_box.append(preset_row)
+
         date_row.add_row(dates_box)
         group.add(date_row)
 
@@ -246,6 +270,34 @@ class StatsFilters:
         self.filters['end_date'] = date
         self._update_date_row_subtitle(date_row)
         popover.popdown()
+
+    def _select_calendar_day(self, calendar: Gtk.Calendar, date) -> None:
+        """Programmatically selects a day on the given calendar"""
+        glib_date = GLib.DateTime.new_local(date.year, date.month, date.day, 0, 0, 0)
+        calendar.select_day(glib_date)
+
+    def _on_date_preset_clicked(
+        self, button: Gtk.Button, kind: str,
+        from_calendar: Gtk.Calendar, from_date_button: Gtk.MenuButton, from_popover: Gtk.Popover,
+        to_calendar: Gtk.Calendar, to_date_button: Gtk.MenuButton, to_popover: Gtk.Popover,
+        date_row: Adw.ExpanderRow
+    ) -> None:
+        """Applies a quick date-range preset (This Week/Month/Year)"""
+        import datetime
+        today = datetime.date.today()
+        if kind == 'week':
+            start = today - datetime.timedelta(days=today.weekday())
+        elif kind == 'month':
+            start = today.replace(day=1)
+        else:
+            start = today.replace(month=1, day=1)
+
+        # select + apply directly
+        self._select_calendar_day(from_calendar, start)
+        self._on_from_date_selected(from_calendar, from_date_button, from_popover, date_row)
+
+        self._select_calendar_day(to_calendar, today)
+        self._on_to_date_selected(to_calendar, to_date_button, to_popover, date_row)
 
     def _clear_pane(self, pane: Gtk.Box) -> None:
         """Clears the given pane of any widgets/elements"""

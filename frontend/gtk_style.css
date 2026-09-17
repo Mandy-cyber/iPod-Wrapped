@@ -473,6 +473,19 @@ headerbar viewswitcher label {
     color: #e01b24;
 }
 
+.stats-pg-filters button.stats-date-preset-button {
+    font-size: 9px;
+    padding: 4px 8px;
+}
+
+.stats-date-preset-label {
+    font-size: 9px;
+}
+
+row.expander:checked .expander-row-arrow {
+    color: #923a78;
+}
+
 .stats-pg-generate-btn {
     background-color: #923a78;
     color: #fff;
@@ -629,6 +642,7 @@ headerbar viewswitcher label {
 .scale-0 .calc-explainer-heading { font-size: 11px; }
 .scale-0 .stats-pg-filters button.calc-explainer-link,
 .scale-0 .calc-explainer-example { font-size: 8px; }
+.scale-0 .stats-pg-filters button.stats-date-preset-button { font-size: 8px; }
 .scale-0 .settings-status { font-size: 12px; }
 .scale-0 headerbar viewswitcher button { font-size: 7px; min-height: 15px; min-width: 34px; }
 .scale-0 .songs-table-cell { font-size: 10px; }
@@ -675,6 +689,7 @@ headerbar viewswitcher label {
 .scale-1 .calc-explainer-heading { font-size: 12px; }
 .scale-1 .stats-pg-filters button.calc-explainer-link,
 .scale-1 .calc-explainer-example { font-size: 8px; }
+.scale-1 .stats-pg-filters button.stats-date-preset-button { font-size: 8px; }
 .scale-1 .settings-status { font-size: 13px; }
 .scale-1 headerbar viewswitcher button { font-size: 7px; min-height: 17px; min-width: 37px; }
 .scale-1 .songs-table-cell { font-size: 11px; }
@@ -725,10 +740,6 @@ headerbar viewswitcher label {
 .scale-3 headerbar viewswitcher button { font-size: 9px; min-height: 20px; min-width: 45px; }
 .scale-3 .songs-table-cell { font-size: 13px; }
 .scale-3 .songs-table header button { font-size: 13px; }
-.scale-3 .stats-pg-filters button,
-.scale-3 .stats-pg-filters entry,
-.scale-3 .stats-pg-filters dropdown,
-.scale-3 .stats-pg-filters spinbutton { font-size: 13px; }
 .scale-3 .media-filters entry,
 .scale-3 .media-filters dropdown,
 .scale-3 .media-filters button,
@@ -771,10 +782,6 @@ headerbar viewswitcher label {
 .scale-4 headerbar viewswitcher button { font-size: 10px; min-height: 23px; min-width: 51px; }
 .scale-4 .songs-table-cell { font-size: 15px; }
 .scale-4 .songs-table header button { font-size: 15px; }
-.scale-4 .stats-pg-filters button,
-.scale-4 .stats-pg-filters entry,
-.scale-4 .stats-pg-filters dropdown,
-.scale-4 .stats-pg-filters spinbutton { font-size: 15px; }
 .scale-4 .media-filters entry,
 .scale-4 .media-filters dropdown,
 .scale-4 .media-filters button,
@@ -817,10 +824,6 @@ headerbar viewswitcher label {
 .scale-5 headerbar viewswitcher button { font-size: 12px; min-height: 27px; min-width: 59px; }
 .scale-5 .songs-table-cell { font-size: 18px; }
 .scale-5 .songs-table header button { font-size: 18px; }
-.scale-5 .stats-pg-filters button,
-.scale-5 .stats-pg-filters entry,
-.scale-5 .stats-pg-filters dropdown,
-.scale-5 .stats-pg-filters spinbutton { font-size: 18px; }
 .scale-5 .media-filters entry,
 .scale-5 .media-filters dropdown,
 .scale-5 .media-filters button,
@@ -863,10 +866,6 @@ headerbar viewswitcher label {
 .scale-6 headerbar viewswitcher button { font-size: 14px; min-height: 31px; min-width: 69px; }
 .scale-6 .songs-table-cell { font-size: 21px; }
 .scale-6 .songs-table header button { font-size: 21px; }
-.scale-6 .stats-pg-filters button,
-.scale-6 .stats-pg-filters entry,
-.scale-6 .stats-pg-filters dropdown,
-.scale-6 .stats-pg-filters spinbutton { font-size: 21px; }
 .scale-6 .media-filters entry,
 .scale-6 .media-filters dropdown,
 .scale-6 .media-filters button,
@@ -909,10 +908,6 @@ headerbar viewswitcher label {
 .scale-7 headerbar viewswitcher button { font-size: 16px; min-height: 36px; min-width: 80px; }
 .scale-7 .songs-table-cell { font-size: 24px; }
 .scale-7 .songs-table header button { font-size: 24px; }
-.scale-7 .stats-pg-filters button,
-.scale-7 .stats-pg-filters entry,
-.scale-7 .stats-pg-filters dropdown,
-.scale-7 .stats-pg-filters spinbutton { font-size: 24px; }
 .scale-7 .media-filters entry,
 .scale-7 .media-filters dropdown,
 .scale-7 .media-filters button,
@@ -955,10 +950,6 @@ headerbar viewswitcher label {
 .scale-8 headerbar viewswitcher button { font-size: 18px; min-height: 41px; min-width: 92px; }
 .scale-8 .songs-table-cell { font-size: 28px; }
 .scale-8 .songs-table header button { font-size: 28px; }
-.scale-8 .stats-pg-filters button,
-.scale-8 .stats-pg-filters entry,
-.scale-8 .stats-pg-filters dropdown,
-.scale-8 .stats-pg-filters spinbutton { font-size: 28px; }
 .scale-8 .media-filters entry,
 .scale-8 .media-filters dropdown,
 .scale-8 .media-filters button,
