@@ -31,6 +31,7 @@ else:
 DEFAULT_DB_PATH = STORAGE_DIR / "ipod_wrapped.db"
 DEFAULT_ALBUM_ART_DIR = STORAGE_DIR / "album_art"
 ROUNDED_ART_CACHE_DIR = STORAGE_DIR / "rounded_art_cache"
+VISUAL_PREFS_PATH = STORAGE_DIR / "visual_mode_prefs.json"
 
 # lastfm
 lastfm_root = 'http://ws.audioscrobbler.com'

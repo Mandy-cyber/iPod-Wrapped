@@ -76,11 +76,15 @@ windowcontrols button image {
 }
 
 .genre-info-icon {
-    min-height: 8px;
-    min-width: 8px;
+    min-height: 16px;
+    min-width: 16px;
     padding: 0;
     margin: 0;
-    -gtk-icon-size: 10px;
+    -gtk-icon-size: 16px;
+}
+
+.genre-info-icon image {
+    color: #D9D9CE;
 }
 
 .edit-genres-btn {
@@ -461,7 +465,7 @@ headerbar viewswitcher label {
 .stats-pg-filters dropdown,
 .stats-pg-filters spinbutton { font-size: 12px; }
 
-.nerd-mode-json-view { font-size: 10px; }
+.nerd-mode-json-view { font-family: monospace; font-size: 10px; }
 
 .edit-genres-dialog label,
 .edit-genres-dialog entry,
@@ -517,6 +521,105 @@ row.expander:checked .expander-row-arrow {
 .nerd-mode-zoom-label {
     font-size: 9px;
     min-width: 30px;
+}
+
+/* VISUAL MODE DASHBOARD */
+.visual-mode-container {
+    padding: 15px 20px;
+}
+
+.visual-mode-card {
+    padding: 10px;
+    border-radius: 10px;
+}
+
+.visual-mode-card-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1b1b1e;
+    margin-bottom: 4px;
+}
+
+.visual-mode-color-btn {
+    min-width: 26px;
+    min-height: 26px;
+}
+
+.visual-mode-color-btn image {
+    color: #ffffff;
+}
+
+.visual-mode-rank-label {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1b1b1e;
+    min-width: 20px;
+}
+
+.visual-mode-art-placeholder {
+    background-color: rgba(0, 0, 0, 0.15);
+    border-radius: 6px;
+}
+
+.visual-mode-entry-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1b1b1e;
+}
+
+.visual-mode-entry-secondary {
+    font-size: 13px;
+    font-weight: 400;
+    color: rgba(27, 27, 30, 0.75);
+}
+
+/* floating badge centered where the 4 grid cards meet */
+.visual-mode-total-badge {
+    background-color: #1b1b1e;
+    border-radius: 999px;
+    padding: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.visual-mode-total-badge-number {
+    font-size: 26px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.visual-mode-total-badge-caption {
+    font-size: 10px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+/* VISUAL MODE - SOCIALS (STORY) FORMAT */
+.socials-mode-container {
+    padding: 8px 12px;
+}
+
+.socials-story-row {
+    padding-bottom: 6px;
+}
+
+.story-preview-picture {
+    border-radius: 14px;
+}
+
+.story-preview-toolbar {
+    background-color: rgba(0, 0, 0, 0.45);
+    border-radius: 999px;
+    padding: 2px;
+}
+
+.story-preview-toolbar image {
+    color: #ffffff;
+}
+
+.socials-scroll-arrow {
+    background-color: rgba(0, 0, 0, 0.45);
+    color: #ffffff;
+    margin: 8px;
 }
 
 .wrapped-page {

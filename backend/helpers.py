@@ -585,6 +585,24 @@ def generate_and_store_album_art(
         print(f"Error processing album art: {e}")
         return False
 
+_TRACK_NUMBER_PATTERN = re.compile(r'-\s*(\d{1,3})\.\s')
+
+def get_track_number(path: Optional[str]) -> Optional[int]:
+    """Extracts a track number from a song's stored filename (e.g.
+    'Artist - 04. Song Title.flac' -> 4). Returns None if the 
+    filename doesn't encode one.
+
+    Args:
+        path: the song's stored file path
+
+    Returns:
+        Optional[int]: the track number, or None if not found
+    """
+    if not path:
+        return None
+    match = _TRACK_NUMBER_PATTERN.search(os.path.basename(path))
+    return int(match.group(1)) if match else None
+
 def get_all_album_metadata(
     db_type: DB_TYPE = DB_TYPE.LOCAL,
     album_art_dir: pathlib.Path = DEFAULT_ALBUM_ART_DIR,
@@ -617,7 +635,8 @@ def get_all_album_metadata(
                         'song': str,
                         'song_length_ms': int,
                         'total_elapsed_ms': int,
-                        'total_plays': int
+                        'total_plays': int,
+                        'track_number': Optional[int]
                     },
                     ...
                 ]
@@ -657,7 +676,8 @@ def get_all_album_metadata(
             'song': song,
             'song_length_ms': metadata['song_length_ms'],
             'total_elapsed_ms': stats['total_elapsed_ms'],
-            'total_plays': stats['total_plays']
+            'total_plays': stats['total_plays'],
+            'track_number': get_track_number(metadata.get('path'))
         })
 
     # process album art
@@ -787,7 +807,8 @@ def get_all_songs_metadata(
                     'genres': str,
                     'art_path': str,
                     'total_elapsed_ms': int,
-                    'total_plays': int
+                    'total_plays': int,
+                    'track_number': Optional[int]
                 }
             },
             ...
@@ -817,7 +838,8 @@ def get_all_songs_metadata(
                 'genres': s['genres'],
                 'art_path': find_album_art(s['album'], album_art_dir),
                 'total_elapsed_ms': s['total_elapsed_ms'],
-                'total_plays': s['total_plays']
+                'total_plays': s['total_plays'],
+                'track_number': get_track_number(s.get('path'))
             }
         }
         for s in stats
@@ -921,9 +943,16 @@ def find_top_genres(
                 genre_stats[key] = {
                     'display': genre,
                     'total_elapsed_ms': 0.0,
-                    'album_art': find_album_art(song.get('album', ''), album_art_dir)
+                    'album_art': find_album_art(song.get('album', ''), album_art_dir),
+                    'top_contribution_ms': -1.0
                 }
             genre_stats[key]['total_elapsed_ms'] += elapsed_per_genre
+
+            # represent this genre with the art of whichever song
+            # contributes the most listening time to it
+            if elapsed_per_genre > genre_stats[key]['top_contribution_ms']:
+                genre_stats[key]['top_contribution_ms'] = elapsed_per_genre
+                genre_stats[key]['album_art'] = find_album_art(song.get('album', ''), album_art_dir)
 
     # drop genres with no actual listening time, sort by time desc with a
     # deterministic alphabetical tiebreaker, then get top n

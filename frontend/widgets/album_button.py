@@ -1,19 +1,14 @@
-import cairo
-import hashlib
-import math
-import os
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-gi.require_foreign('cairo')
-from gi.repository import Gtk, Gdk, Gio, Pango, GdkPixbuf, Adw, GLib
+from gi.repository import Gtk, Gio, Pango, Adw, GLib
 
-from backend.constants import ROUNDED_ART_CACHE_DIR
 from backend.helpers import get_all_songs_metadata, ms_to_mmss
 from frontend.constants import ALBUM_ART_TEXTURE_SIZE, ALBUM_ART_MIN_SIZE, ALBUM_ART_MAX_SIZE
 from .songs_table import create_song_store, create_song_selection_model, create_songs_table, Song
 from .media_info import display_media_info
 from .responsive_square import SquareBox
+from .rounded_art import round_image
 
 def create_album_button(album_info: dict, nav_view: Adw.NavigationView) -> Gtk.Button:
     """Creates a button with Album Art, Name, and Artist.
@@ -32,7 +27,7 @@ def create_album_button(album_info: dict, nav_view: Adw.NavigationView) -> Gtk.B
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
     box.set_spacing(5)
 
-    texture = __round_image(art, ALBUM_ART_TEXTURE_SIZE, 5)
+    texture = round_image(art, ALBUM_ART_TEXTURE_SIZE, 5)
     picture = Gtk.Picture.new_for_paintable(texture)
     picture.set_content_fit(Gtk.ContentFit.CONTAIN)
 
@@ -145,6 +140,7 @@ def _load_album_songs(album_name: str, store: Gio.ListStore):
         list: The songs data loaded from the database
     """
     songs = get_all_songs_metadata(filters={'album': album_name})
+    songs.sort(key=lambda s: (s['metadata']['track_number'] is None, s['metadata']['track_number'] or 0))
     for song in songs:
         song_obj = Song(
             title=song['title'],
@@ -154,81 +150,3 @@ def _load_album_songs(album_name: str, store: Gio.ListStore):
         )
         store.append(song_obj)
     return songs
-
-
-def _rounded_art_cache_path(filename: str, size: int, radius: int, shadow: bool) -> str:
-    """Builds the cache file path for a rounded version of the given image."""
-    key = f"{filename}|{size}|{radius}|{shadow}"
-    digest = hashlib.sha1(key.encode()).hexdigest()
-    return os.path.join(ROUNDED_ART_CACHE_DIR, f"{digest}.png")
-
-
-def __round_image(filename, size, radius=15, shadow=True):
-    """Round image corners using Cairo, reusing a cached rendering from
-    disk when the source file hasn't changed since it was cached."""
-    cache_path = _rounded_art_cache_path(filename, size, radius, shadow)
-    if (os.path.exists(cache_path) and
-            os.path.getmtime(cache_path) >= os.path.getmtime(filename)):
-        try:
-            return Gdk.Texture.new_from_filename(cache_path)
-        except GLib.Error:
-            pass  # cache file is corrupt/unreadable
-
-    # load image
-    pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
-        filename=filename,
-        width=size,
-        height=size,
-        preserve_aspect_ratio=True
-    )
-    width = pixbuf.get_width()
-    height = pixbuf.get_height()
-
-    # shadow config
-    shadow_offset = 1
-    shadow_blur = 3
-
-    if shadow:
-        canvas_width = width + shadow_blur
-        canvas_height = height + shadow_blur
-    else:
-        canvas_width = width
-        canvas_height = height
-
-    # setup cairo
-    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, canvas_width, canvas_height)
-    ctx = cairo.Context(surface)
-
-    # draw shadow
-    if shadow:
-        ctx.new_sub_path()
-        ctx.arc(width - radius + shadow_offset, radius + shadow_offset, radius, -math.pi/2, 0)
-        ctx.arc(width - radius + shadow_offset, height - radius + shadow_offset, radius, 0, math.pi/2)
-        ctx.arc(radius + shadow_offset, height - radius + shadow_offset, radius, math.pi/2, math.pi)
-        ctx.arc(radius + shadow_offset, radius + shadow_offset, radius, math.pi, 3*math.pi/2)
-        ctx.close_path()
-        ctx.set_source_rgba(0, 0, 0, 0.15)
-        ctx.fill()
-
-    # draw rounded rectangle
-    ctx.new_sub_path()
-    ctx.arc(width - radius, radius, radius, -math.pi/2, 0)
-    ctx.arc(width - radius, height - radius, radius, 0, math.pi/2)
-    ctx.arc(radius, height - radius, radius, math.pi/2, math.pi)
-    ctx.arc(radius, radius, radius, math.pi, 3*math.pi/2)
-    ctx.close_path()
-    ctx.clip()
-
-    # draw pixbuf
-    Gdk.cairo_set_source_pixbuf(ctx, pixbuf, 0, 0)
-    ctx.paint()
-
-    # convert to texture
-    rounded_pixbuf = Gdk.pixbuf_get_from_surface(surface, 0, 0, canvas_width, canvas_height)
-    texture = Gdk.Texture.new_for_pixbuf(rounded_pixbuf)
-
-    # cache to disk for future launches
-    os.makedirs(ROUNDED_ART_CACHE_DIR, exist_ok=True)
-    rounded_pixbuf.savev(cache_path, "png", [], [])
-
-    return texture

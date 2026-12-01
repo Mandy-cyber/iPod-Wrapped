@@ -1,6 +1,7 @@
-import os
 import re
 import json
+import zipfile
+import io
 import calendar as cal
 from typing import List, Optional, Union
 import gi
@@ -11,8 +12,22 @@ gi.require_version('Pango', '1.0')
 from gi.repository import Gtk, GtkSource, Adw, Pango, GLib, Gdk, Gio
 
 from backend.helpers import find_top_genres, find_top_artists, find_top_albums, find_top_songs, load_stats_from_db, get_total_listening_time
-from ..constants import JSON_ZOOM_MIN_PX, JSON_ZOOM_MAX_PX, JSON_ZOOM_BASE_PX, JSON_ZOOM_STEP_PX
+from backend.prefs_manager import load_visual_prefs, save_visual_color
+from ..constants import (
+    JSON_ZOOM_MIN_PX, JSON_ZOOM_MAX_PX, JSON_ZOOM_BASE_PX, JSON_ZOOM_STEP_PX,
+    VISUAL_MODE_TOP_N, VISUAL_CARD_ART_MIN, VISUAL_CARD_ART_SIZE, VISUAL_CARD_MIN_WIDTH,
+    VISUAL_CARD_MIN_TEXT_WIDTH, VISUAL_DEFAULT_CATEGORY_COLORS,
+    VISUAL_GRID_SPACING, VISUAL_BADGE_SIZE, STORY_WIDTH, STORY_HEIGHT,
+    STORY_PREVIEW_MIN_HEIGHT, STORY_PREVIEW_MAX_HEIGHT,
+)
 from .banner import show_banner, hide_banner
+from .rounded_art import round_image, widget_to_png, widget_to_png_bytes, texture_from_surface
+from .responsive_grid import EqualGrid, StoryRow
+from .responsive_square import ImageTextRow
+from .story_cards import (
+    resolve_entry_art, collect_art_paths, collect_collage_art_paths,
+    render_category_story, render_summary_story, render_minutes_collage_story
+)
 
 class StatsFilters:
     """Represents a set of stats filters/entries to
@@ -26,6 +41,7 @@ class StatsFilters:
         """Initialize default filters"""
         self.filters = {
             'mode': 'nerd',
+            'format': 'grid',
             'start_date': None,
             'end_date': None,
             'wrapped_title': '',
@@ -35,6 +51,7 @@ class StatsFilters:
             'max_genres': self.DEFAULT_MAX,
         }
         self.stat_filter_box = None
+        self.format_row = None
         self.error_banner = error_banner
         self.success_banner = success_banner
         self._last_json_text = ''
@@ -61,12 +78,23 @@ class StatsFilters:
         # mode
         mode_row = Adw.ActionRow()
         mode_row.set_title("Mode")
-        mode_entry = Gtk.DropDown.new_from_strings(['nerd'])
+        mode_entry = Gtk.DropDown.new_from_strings(['nerd', 'visual'])
         mode_entry.add_css_class('stats-mode-dropdown')
         mode_entry.set_valign(Gtk.Align.CENTER)
         mode_entry.connect("notify::selected-item", self._on_mode_dropdown_changed)
         mode_row.add_suffix(mode_entry)
         group.add(mode_row)
+
+        # visual mode format (grid dashboard vs. sharable "socials" stories)
+        self.format_row = Adw.ActionRow()
+        self.format_row.set_title("Format")
+        self.format_row.set_sensitive(False)
+        format_entry = Gtk.DropDown.new_from_strings(['grid', 'socials'])
+        format_entry.add_css_class('stats-format-dropdown')
+        format_entry.set_valign(Gtk.Align.CENTER)
+        format_entry.connect("notify::selected-item", self._on_format_dropdown_changed)
+        self.format_row.add_suffix(format_entry)
+        group.add(self.format_row)
 
         # date range
         date_row = Adw.ExpanderRow()
@@ -186,12 +214,17 @@ class StatsFilters:
         return group
 
     def _on_mode_dropdown_changed(self, dropdown: Gtk.DropDown, _pspec) -> None:
-        # update filter
-        selected = dropdown.get_selected()
-        if selected == 0:
-            self.filters["mode"] = "nerd"
-            if self.stat_filter_box:
-                self.stat_filter_box.set_sensitive(True)
+        # update filter - visual mode always uses a fixed top-N, so the
+        # stat-count rows don't apply there
+        mode = "nerd" if dropdown.get_selected() == 0 else "visual"
+        self.filters["mode"] = mode
+        if self.stat_filter_box:
+            self.stat_filter_box.set_sensitive(mode == "nerd")
+        if self.format_row:
+            self.format_row.set_sensitive(mode == "visual")
+
+    def _on_format_dropdown_changed(self, dropdown: Gtk.DropDown, _pspec) -> None:
+        self.filters["format"] = "grid" if dropdown.get_selected() == 0 else "socials"
 
     def _on_title_entry_changed(self, entry: Gtk.Entry) -> None:
         self.filters["wrapped_title"] = entry.get_text()
@@ -367,6 +400,7 @@ class StatsFilters:
         source_view.set_show_line_numbers(True)
         source_view.set_editable(False)
         source_view.set_wrap_mode(Gtk.WrapMode.WORD)
+        source_view.set_monospace(True)
         source_view.add_css_class('nerd-mode-json-view')
 
         # card wrapper
@@ -490,6 +524,579 @@ class StatsFilters:
             if self.error_banner:
                 show_banner(self.error_banner, f"Failed to export JSON: {e}")
 
+    # visual mode "stats dashboard": a grid of category cards, each with
+    # its own top-N ranked list, cover art, and a user-pickable background
+    # color
+    VISUAL_CATEGORY_META = {
+        'artists': ("Top Artists", 'artist'),
+        'albums': ("Top Albums", 'album'),
+        'songs': ("Top Songs", 'song'),
+        'genres': ("Top Genres", 'genre'),
+    }
+
+    def _visual_mode_stats_view(self, results: dict) -> Gtk.Widget:
+        """Creates the visual mode "grid" stats dashboard for the given results"""
+        container = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        container.add_css_class('visual-mode-container')
+        container.set_vexpand(True)
+
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        header.set_halign(Gtk.Align.END)
+
+        hide_tools_check = Gtk.CheckButton(label="Hide config tools")
+        header.append(hide_tools_check)
+
+        save_all_btn = Gtk.Button(label="Save All as Images")
+        save_all_btn.add_css_class('flat')
+        header.append(save_all_btn)
+        container.append(header)
+
+        prefs = load_visual_prefs()
+        saved_colors = prefs.get('colors', {})
+        fallback_art_paths = collect_art_paths(results)
+
+        grid = EqualGrid(rows=2, cols=2, spacing=VISUAL_GRID_SPACING)
+        grid.add_css_class('visual-mode-grid')
+        cards = []
+
+        for category, (title, entry_key) in self.VISUAL_CATEGORY_META.items():
+            entries = results['data'].get(f'top_{category}', [])
+            card, header_icons = self._create_visual_category_card(
+                category, title, entry_key, entries, fallback_art_paths, saved_colors
+            )
+            grid.add_child(card)
+            cards.append((category, title, card, header_icons))
+
+        overlay = Gtk.Overlay()
+        overlay.set_child(grid)
+        overlay.set_vexpand(True)
+
+        total_mins = results['data'].get('total_listened_mins', 0)
+        badge = self._create_total_minutes_badge(total_mins)
+        overlay.add_overlay(badge)
+        overlay.connect('get-child-position', self._position_total_badge, badge)
+
+        container.append(overlay)
+
+        all_icons = [icon for _c, _t, _card, icons in cards for icon in icons]
+        hide_tools_check.connect(
+            'toggled', lambda chk: [icon.set_visible(not chk.get_active()) for icon in all_icons]
+        )
+
+        save_all_btn.connect('clicked', lambda btn: self._on_save_all_visual_clicked(btn, cards))
+        return container
+
+    def _create_total_minutes_badge(self, total_mins: int) -> Gtk.Widget:
+        """Creates the floating badge showing total minutes listened, meant
+        to sit centered over the point where all 4 grid cards meet"""
+        badge = Gtk.Box()
+        badge.set_size_request(VISUAL_BADGE_SIZE, VISUAL_BADGE_SIZE)
+        badge.add_css_class('visual-mode-total-badge')
+
+        # Gtk.Box only honors align on its cross axis, so expand+CENTER is
+        # needed on both axes here to land dead-center
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        content.set_hexpand(True)
+        content.set_vexpand(True)
+        content.set_halign(Gtk.Align.CENTER)
+        content.set_valign(Gtk.Align.CENTER)
+
+        num_label = Gtk.Label(label=str(total_mins))
+        num_label.set_halign(Gtk.Align.CENTER)
+        num_label.add_css_class('visual-mode-total-badge-number')
+        content.append(num_label)
+
+        unit = 'min' if total_mins == 1 else 'mins'
+        caption_label = Gtk.Label(label=f"{unit} listened")
+        caption_label.set_halign(Gtk.Align.CENTER)
+        caption_label.set_wrap(True)
+        caption_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        caption_label.set_justify(Gtk.Justification.CENTER)
+        caption_label.add_css_class('visual-mode-total-badge-caption')
+        content.append(caption_label)
+
+        badge.append(content)
+        return badge
+
+    def _position_total_badge(self, overlay: Gtk.Overlay, widget: Gtk.Widget, allocation: Gdk.Rectangle, badge: Gtk.Widget) -> bool:
+        if widget is not badge:
+            return False
+        _, nat_w, _, _ = widget.measure(Gtk.Orientation.HORIZONTAL, -1)
+        _, nat_h, _, _ = widget.measure(Gtk.Orientation.VERTICAL, nat_w)
+        width = max(nat_w, VISUAL_BADGE_SIZE)
+        height = max(nat_h, VISUAL_BADGE_SIZE)
+        allocation.x = round((overlay.get_width() - width) / 2)
+        allocation.y = round((overlay.get_height() - height) / 2)
+        allocation.width = width
+        allocation.height = height
+        return True
+
+    def _create_visual_category_card(
+        self, category: str, title: str, entry_key: str, entries: List[dict],
+        fallback_art_paths: List[str], saved_colors: dict
+    ) -> tuple:
+        """Creates one category card for the visual mode grid dashboard.
+
+        Returns:
+            tuple: (card widget, (color_btn, save_btn) - hidden before export
+                so a saved image only ever contains the colored card itself)
+        """
+        css_class = f'visual-card-{category}'
+
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        card.set_size_request(VISUAL_CARD_MIN_WIDTH, -1)
+        card.add_css_class('visual-mode-card')
+        card.add_css_class(css_class)
+
+        # apply saved/default background color
+        color_provider = Gtk.CssProvider()
+        display = Gdk.Display.get_default()
+        if display:
+            Gtk.StyleContext.add_provider_for_display(display, color_provider, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+        default_hex = saved_colors.get(category, VISUAL_DEFAULT_CATEGORY_COLORS[category])
+        color_provider.load_from_string(f'.{css_class} {{ background-color: {default_hex}; }}')
+        current_hex = [default_hex]
+
+        # header: title, color picker, save-as-image
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        title_label = Gtk.Label(label=title)
+        title_label.set_xalign(0.0)
+        title_label.set_hexpand(True)
+        title_label.set_wrap(True)
+        title_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        title_label.add_css_class('visual-mode-card-title')
+        header.append(title_label)
+
+        color_dialog = Gtk.ColorDialog()
+        color_btn = Gtk.Button()
+        color_btn.set_icon_name('color-select-symbolic')
+        color_btn.add_css_class('flat')
+        color_btn.add_css_class('circular')
+        color_btn.add_css_class('visual-mode-color-btn')
+        color_btn.set_tooltip_text(f"Change {title} color")
+        color_btn.connect(
+            'clicked', self._on_visual_color_btn_clicked, category, css_class, color_provider, color_dialog, current_hex
+        )
+        header.append(color_btn)
+
+        save_btn = Gtk.Button()
+        save_btn.set_icon_name('document-save-symbolic')
+        save_btn.add_css_class('flat')
+        save_btn.add_css_class('circular')
+        save_btn.set_tooltip_text(f"Save {title} as image")
+        save_btn.connect(
+            'clicked', lambda btn: self._on_save_visual_card_clicked(btn, card, category, (color_btn, save_btn))
+        )
+        header.append(save_btn)
+
+        card.append(header)
+
+        # shared tracker so repeat-needing entries spread across fallback art
+        used_art_paths = set()
+        for i, entry in enumerate(entries, start=1):
+            card.append(self._create_visual_entry_row(i, entry, entry_key, category, fallback_art_paths, used_art_paths))
+
+        return card, (color_btn, save_btn)
+
+    def _create_visual_entry_row(
+        self, rank: int, entry: dict, entry_key: str, category: str,
+        fallback_art_paths: List[str], used_art_paths: set
+    ) -> Gtk.Widget:
+        """Creates one ranked entry row (art + name + secondary line) for a
+        card."""
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+
+        rank_label = Gtk.Label(label=str(rank))
+        rank_label.add_css_class('visual-mode-rank-label')
+        row.append(rank_label)
+
+        # never leave art blank if any art exists anywhere in the results -
+        # worst case, reuse another entry's art rather than a blank tile
+        art_path = resolve_entry_art(entry, fallback_art_paths, used_art_paths)
+        if art_path:
+            texture = round_image(art_path, VISUAL_CARD_ART_SIZE, 8)
+            image = Gtk.Picture.new_for_paintable(texture)
+            image.set_content_fit(Gtk.ContentFit.COVER)
+        else:
+            image = Gtk.Box()
+            image.add_css_class('visual-mode-art-placeholder')
+
+        text_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        text_box.set_valign(Gtk.Align.CENTER)
+
+        name_label = Gtk.Label(label=str(entry.get(entry_key, '')))
+        name_label.set_xalign(0.0)
+        name_label.set_wrap(True)
+        name_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        name_label.set_lines(2)
+        name_label.set_ellipsize(Pango.EllipsizeMode.END)
+        name_label.add_css_class('visual-mode-entry-name')
+        text_box.append(name_label)
+
+        if category == 'songs':
+            secondary = f"{entry.get('artist', '')} • {entry.get('total_plays', 0)} plays"
+        elif category == 'albums':
+            secondary = f"{entry.get('artist', '')} • {entry.get('total_elapsed_mins', 0)} min"
+        else:
+            secondary = f"{entry.get('total_elapsed_mins', 0)} min"
+
+        secondary_label = Gtk.Label(label=secondary)
+        secondary_label.set_xalign(0.0)
+        secondary_label.set_wrap(True)
+        secondary_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        secondary_label.set_lines(1)
+        secondary_label.set_ellipsize(Pango.EllipsizeMode.END)
+        secondary_label.add_css_class('visual-mode-entry-secondary')
+        text_box.append(secondary_label)
+
+        image_text_row = ImageTextRow(
+            VISUAL_CARD_ART_MIN, VISUAL_CARD_ART_SIZE, 10, VISUAL_CARD_MIN_TEXT_WIDTH, image, text_box
+        )
+        image_text_row.set_hexpand(True)
+        row.append(image_text_row)
+        return row
+
+    def _on_visual_color_btn_clicked(
+        self, button: Gtk.Button, category: str, css_class: str,
+        provider: Gtk.CssProvider, dialog: Gtk.ColorDialog, current_hex: List[str]
+    ) -> None:
+        rgba = Gdk.RGBA()
+        rgba.parse(current_hex[0])
+        dialog.choose_rgba(
+            button.get_root(), rgba, None,
+            lambda d, r: self._on_visual_color_chosen(d, r, category, css_class, provider, current_hex)
+        )
+
+    def _on_visual_color_chosen(
+        self, dialog: Gtk.ColorDialog, result: Gio.AsyncResult, category: str,
+        css_class: str, provider: Gtk.CssProvider, current_hex: List[str]
+    ) -> None:
+        try:
+            rgba = dialog.choose_rgba_finish(result)
+        except GLib.Error:
+            return  # dialog dismissed/cancelled
+
+        hex_color = '#{:02x}{:02x}{:02x}'.format(
+            round(rgba.red * 255), round(rgba.green * 255), round(rgba.blue * 255)
+        )
+        current_hex[0] = hex_color
+        provider.load_from_string(f'.{css_class} {{ background-color: {hex_color}; }}')
+        save_visual_color(category, hex_color)
+
+    def _export_widgets_hidden(self, widgets_to_hide: List[Gtk.Widget], action) -> None:
+        """Temporarily hides the given widgets (e.g. a card's save/color
+        icons), lets layout settle, runs `action`, then restores them - so
+        an exported image never includes UI chrome or extra background."""
+        for widget in widgets_to_hide:
+            widget.set_visible(False)
+
+        def do_action() -> bool:
+            try:
+                action()
+            finally:
+                for widget in widgets_to_hide:
+                    widget.set_visible(True)
+            return False
+
+        # two idle hops: one lets the hide take effect in layout/draw, the
+        # second runs after that frame has actually settled
+        GLib.idle_add(lambda: (GLib.idle_add(do_action), False)[1])
+
+    def _on_save_visual_card_clicked(self, button: Gtk.Button, card: Gtk.Widget, category: str, icons: tuple) -> None:
+        dialog = Gtk.FileDialog()
+        dialog.set_initial_name(f"{category}.png")
+        dialog.save(button.get_root(), None, lambda d, r: self._on_save_visual_card_finish(d, r, card, category, icons))
+
+    def _on_save_visual_card_finish(
+        self, dialog: Gtk.FileDialog, result: Gio.AsyncResult, card: Gtk.Widget, category: str, icons: tuple
+    ) -> None:
+        try:
+            file = dialog.save_finish(result)
+        except GLib.Error as e:
+            if not e.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
+                if self.error_banner:
+                    show_banner(self.error_banner, f"Failed to save image: {e.message}")
+            return
+
+        def do_save():
+            try:
+                widget_to_png(card, file.get_path())
+                if self.success_banner:
+                    show_banner(self.success_banner, f"Saved to {file.get_basename()}")
+            except (OSError, GLib.Error) as e:
+                if self.error_banner:
+                    show_banner(self.error_banner, f"Failed to save image: {e}")
+
+        self._export_widgets_hidden(list(icons), do_save)
+
+    def _on_save_all_visual_clicked(self, button: Gtk.Button, cards: List[tuple]) -> None:
+        dialog = Gtk.FileDialog()
+        dialog.set_initial_name("ipod_wrapped_visuals.zip")
+        dialog.save(button.get_root(), None, lambda d, r: self._on_save_all_visual_finish(d, r, cards))
+
+    def _on_save_all_visual_finish(self, dialog: Gtk.FileDialog, result: Gio.AsyncResult, cards: List[tuple]) -> None:
+        try:
+            file = dialog.save_finish(result)
+        except GLib.Error as e:
+            if not e.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
+                if self.error_banner:
+                    show_banner(self.error_banner, f"Failed to save images: {e.message}")
+            return
+
+        def do_save_all():
+            try:
+                with zipfile.ZipFile(file.get_path(), 'w', zipfile.ZIP_DEFLATED) as zf:
+                    for category, _title, card, _icons in cards:
+                        zf.writestr(f"{category}.png", widget_to_png_bytes(card))
+                if self.success_banner:
+                    show_banner(self.success_banner, f"Saved {len(cards)} images to {file.get_basename()}")
+            except (OSError, GLib.Error) as e:
+                if self.error_banner:
+                    show_banner(self.error_banner, f"Failed to save images: {e}")
+
+        all_icons = [icon for _c, _t, _card, icons in cards for icon in icons]
+        self._export_widgets_hidden(all_icons, do_save_all)
+
+    # visual mode "socials" format: fixed-resolution, phone-story-shaped
+    # (9:16) images meant for sharing.
+    def _socials_mode_stats_view(self, results: dict) -> Gtk.Widget:
+        """Creates the visual mode "socials" story previews for the given results"""
+        container = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        container.add_css_class('socials-mode-container')
+        container.set_vexpand(True)
+
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        hide_tools_check = Gtk.CheckButton(label="Hide config tools")
+        header.append(hide_tools_check)
+
+        save_all_btn = Gtk.Button(label="Save All as Images")
+        save_all_btn.add_css_class('flat')
+        header.append(save_all_btn)
+        container.append(header)
+
+        prefs = load_visual_prefs()
+        saved_colors = prefs.get('colors', {})
+        fallback_art_paths = collect_art_paths(results)
+
+        row = StoryRow(STORY_WIDTH / STORY_HEIGHT, STORY_PREVIEW_MIN_HEIGHT, STORY_PREVIEW_MAX_HEIGHT, spacing=20)
+        row.add_css_class('socials-story-row')
+
+        story_refs = []  # (name, surface_ref) - surface_ref[0] is always current
+        tool_widgets = []
+
+        for category, (title, entry_key) in self.VISUAL_CATEGORY_META.items():
+            entries = results['data'].get(f'top_{category}', [])
+            default_hex = saved_colors.get(category, VISUAL_DEFAULT_CATEGORY_COLORS[category])
+            surface_ref = [render_category_story(title, entries, entry_key, category, default_hex, fallback_art_paths)]
+
+            preview, picture, save_btn, color_btn = self._create_story_preview(category, surface_ref, allow_color=True)
+            color_dialog = Gtk.ColorDialog()
+            current_hex = [default_hex]
+            color_btn.set_tooltip_text(f"Change {title} color")
+            color_btn.connect(
+                'clicked', self._on_story_color_btn_clicked, color_dialog, current_hex,
+                category, title, entries, entry_key, fallback_art_paths, picture, surface_ref
+            )
+
+            row.add_child(preview)
+            story_refs.append((category, surface_ref))
+            tool_widgets.extend([save_btn, color_btn])
+
+        top_artists = results['data'].get('top_artists', [])
+        hero_art = None
+        if top_artists:
+            hero_art = resolve_entry_art(top_artists[0], fallback_art_paths)
+        elif fallback_art_paths:
+            hero_art = fallback_art_paths[0]
+        summary_ref = [render_summary_story(results, hero_art, self.filters.get('wrapped_title', ''))]
+        summary_preview, _pic, summary_save_btn, _cb = self._create_story_preview('summary', summary_ref, allow_color=False)
+        row.add_child(summary_preview)
+        story_refs.append(('summary', summary_ref))
+        tool_widgets.append(summary_save_btn)
+
+        total_mins = results['data'].get('total_listened_mins', 0)
+        collage_art = collect_collage_art_paths(results, VISUAL_MODE_TOP_N * 2)
+        collage_ref = [render_minutes_collage_story(total_mins, collage_art)]
+        collage_preview, _pic2, collage_save_btn, _cb2 = self._create_story_preview(
+            'minutes_listened', collage_ref, allow_color=False
+        )
+        row.add_child(collage_preview)
+        story_refs.append(('minutes_listened', collage_ref))
+        tool_widgets.append(collage_save_btn)
+
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER)
+        scroller.set_vexpand(True)
+        scroller.set_child(row)
+
+        container.append(self._wrap_with_scroll_arrows(scroller))
+
+        hide_tools_check.connect(
+            'toggled', lambda chk: [w.set_visible(not chk.get_active()) for w in tool_widgets]
+        )
+        save_all_btn.connect('clicked', lambda btn: self._on_save_all_stories_clicked(btn, story_refs))
+        return container
+
+    def _wrap_with_scroll_arrows(self, scroller: Gtk.ScrolledWindow) -> Gtk.Widget:
+        """Adds physical left/right arrow buttons over a horizontally
+        scrolling widget, alongside its normal scrollbar."""
+        overlay = Gtk.Overlay()
+        overlay.set_child(scroller)
+        overlay.set_vexpand(True)
+
+        hadj = scroller.get_hadjustment()
+
+        def step(delta_sign):
+            step_amount = hadj.get_page_size() * 0.9 * delta_sign
+            new_value = max(hadj.get_lower(), min(hadj.get_upper() - hadj.get_page_size(), hadj.get_value() + step_amount))
+            hadj.set_value(new_value)
+
+        left_btn = Gtk.Button()
+        left_btn.set_icon_name('go-previous-symbolic')
+        left_btn.add_css_class('flat')
+        left_btn.add_css_class('circular')
+        left_btn.add_css_class('socials-scroll-arrow')
+        left_btn.set_halign(Gtk.Align.START)
+        left_btn.set_valign(Gtk.Align.CENTER)
+        left_btn.connect('clicked', lambda btn: step(-1))
+        overlay.add_overlay(left_btn)
+
+        right_btn = Gtk.Button()
+        right_btn.set_icon_name('go-next-symbolic')
+        right_btn.add_css_class('flat')
+        right_btn.add_css_class('circular')
+        right_btn.add_css_class('socials-scroll-arrow')
+        right_btn.set_halign(Gtk.Align.END)
+        right_btn.set_valign(Gtk.Align.CENTER)
+        right_btn.connect('clicked', lambda btn: step(1))
+        overlay.add_overlay(right_btn)
+
+        return overlay
+
+    def _create_story_preview(self, name: str, surface_ref: list, allow_color: bool) -> tuple:
+        """Creates one phone-shaped story preview: the story image with a
+        floating save.
+
+        Returns:
+            tuple: (preview widget, picture, save_btn, color_btn or None)
+        """
+        picture = Gtk.Picture.new_for_paintable(texture_from_surface(surface_ref[0]))
+        picture.set_content_fit(Gtk.ContentFit.CONTAIN)
+        picture.add_css_class('story-preview-picture')
+
+        overlay = Gtk.Overlay()
+        overlay.set_child(picture)
+        overlay.add_css_class('story-preview-card')
+
+        toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        toolbar.set_halign(Gtk.Align.END)
+        toolbar.set_valign(Gtk.Align.START)
+        toolbar.set_margin_top(10)
+        toolbar.set_margin_end(10)
+        toolbar.add_css_class('story-preview-toolbar')
+
+        color_btn = None
+        if allow_color:
+            color_btn = Gtk.Button()
+            color_btn.set_icon_name('color-select-symbolic')
+            color_btn.add_css_class('flat')
+            color_btn.add_css_class('circular')
+            color_btn.add_css_class('visual-mode-color-btn')
+            toolbar.append(color_btn)
+
+        save_btn = Gtk.Button()
+        save_btn.set_icon_name('document-save-symbolic')
+        save_btn.add_css_class('flat')
+        save_btn.add_css_class('circular')
+        save_btn.set_tooltip_text("Save as image")
+        save_btn.connect('clicked', lambda btn: self._on_save_story_clicked(btn, name, surface_ref))
+        toolbar.append(save_btn)
+
+        overlay.add_overlay(toolbar)
+        return overlay, picture, save_btn, color_btn
+
+    def _on_story_color_btn_clicked(
+        self, button: Gtk.Button, dialog: Gtk.ColorDialog, current_hex: List[str],
+        category: str, title: str, entries: List[dict], entry_key: str,
+        fallback_art_paths: List[str], picture: Gtk.Picture, surface_ref: list
+    ) -> None:
+        rgba = Gdk.RGBA()
+        rgba.parse(current_hex[0])
+        dialog.choose_rgba(
+            button.get_root(), rgba, None,
+            lambda d, r: self._on_story_color_chosen(
+                d, r, current_hex, category, title, entries, entry_key, fallback_art_paths, picture, surface_ref
+            )
+        )
+
+    def _on_story_color_chosen(
+        self, dialog: Gtk.ColorDialog, result: Gio.AsyncResult, current_hex: List[str],
+        category: str, title: str, entries: List[dict], entry_key: str,
+        fallback_art_paths: List[str], picture: Gtk.Picture, surface_ref: list
+    ) -> None:
+        try:
+            rgba = dialog.choose_rgba_finish(result)
+        except GLib.Error:
+            return  # dialog dismissed/cancelled
+
+        hex_color = '#{:02x}{:02x}{:02x}'.format(
+            round(rgba.red * 255), round(rgba.green * 255), round(rgba.blue * 255)
+        )
+        current_hex[0] = hex_color
+        save_visual_color(category, hex_color)
+
+        new_surface = render_category_story(title, entries, entry_key, category, hex_color, fallback_art_paths)
+        surface_ref[0] = new_surface
+        picture.set_paintable(texture_from_surface(new_surface))
+
+    def _on_save_story_clicked(self, button: Gtk.Button, name: str, surface_ref: list) -> None:
+        dialog = Gtk.FileDialog()
+        dialog.set_initial_name(f"{name}.png")
+        dialog.save(button.get_root(), None, lambda d, r: self._on_save_story_finish(d, r, surface_ref))
+
+    def _on_save_story_finish(self, dialog: Gtk.FileDialog, result: Gio.AsyncResult, surface_ref: list) -> None:
+        try:
+            file = dialog.save_finish(result)
+        except GLib.Error as e:
+            if not e.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
+                if self.error_banner:
+                    show_banner(self.error_banner, f"Failed to save image: {e.message}")
+            return
+
+        try:
+            surface_ref[0].write_to_png(file.get_path())
+            if self.success_banner:
+                show_banner(self.success_banner, f"Saved to {file.get_basename()}")
+        except (OSError, MemoryError) as e:
+            if self.error_banner:
+                show_banner(self.error_banner, f"Failed to save image: {e}")
+
+    def _on_save_all_stories_clicked(self, button: Gtk.Button, story_refs: List[tuple]) -> None:
+        dialog = Gtk.FileDialog()
+        dialog.set_initial_name("ipod_wrapped_stories.zip")
+        dialog.save(button.get_root(), None, lambda d, r: self._on_save_all_stories_finish(d, r, story_refs))
+
+    def _on_save_all_stories_finish(self, dialog: Gtk.FileDialog, result: Gio.AsyncResult, story_refs: List[tuple]) -> None:
+        try:
+            file = dialog.save_finish(result)
+        except GLib.Error as e:
+            if not e.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
+                if self.error_banner:
+                    show_banner(self.error_banner, f"Failed to save images: {e.message}")
+            return
+
+        try:
+            with zipfile.ZipFile(file.get_path(), 'w', zipfile.ZIP_DEFLATED) as zf:
+                for name, surface_ref in story_refs:
+                    buf = io.BytesIO()
+                    surface_ref[0].write_to_png(buf)
+                    zf.writestr(f"{name}.png", buf.getvalue())
+            if self.success_banner:
+                show_banner(self.success_banner, f"Saved {len(story_refs)} images to {file.get_basename()}")
+        except (OSError, MemoryError) as e:
+            if self.error_banner:
+                show_banner(self.error_banner, f"Failed to save images: {e}")
+
     def _show_stats(self, stats_pane: Gtk.Box) -> None:
         """Calculates stats based on self.filters and displays them
         in the given pane."""
@@ -533,21 +1140,26 @@ class StatsFilters:
             end_date=end_date
         )
 
-        # breakdown by category
+        # breakdown by category - visual mode always uses a fixed top-N
+        mode = self.filters['mode']
         for category, cat_func in categories.items():
-            top = cat_func(
-                n=self.filters[f'max_{category}'],
-                stats_data=db_stats
-            )
+            n = VISUAL_MODE_TOP_N if mode == 'visual' else self.filters[f'max_{category}']
+            top = cat_func(n=n, stats_data=db_stats)
             results['data'][f'top_{category}'] = top
 
         # clear
-        mode = self.filters['mode']
         self._clear_pane(stats_pane)
 
         if mode == 'nerd':
             # nerd mode -- json
             stats_view = self._nerd_mode_stats_view(results)
+            stats_pane.append(stats_view)
+        elif mode == 'visual':
+            # visual mode -- grid dashboard or phone-story-sized "socials" cards
+            if self.filters['format'] == 'socials':
+                stats_view = self._socials_mode_stats_view(results)
+            else:
+                stats_view = self._visual_mode_stats_view(results)
             stats_pane.append(stats_view)
 
     def create_wrapped_box(self, stats_pane: Gtk.Box) -> Gtk.Box:

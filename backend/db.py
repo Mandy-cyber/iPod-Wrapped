@@ -420,7 +420,7 @@ def _query_song_metadata(
             - 'genre': partial match (case-insensitive)
 
     Returns:
-        dict: {(song, artist, album): {album, artist, genres, song_length_ms}}
+        dict: {(song, artist, album): {album, artist, genres, song_length_ms, path}}
     """
     # checks
     if db_type != DB_TYPE.LOCAL:
@@ -448,7 +448,7 @@ def _query_song_metadata(
     # execute
     where_clause = ' AND '.join(conditions)
     cursor.execute(f'''
-        SELECT song, artist, album, genres, song_length_ms
+        SELECT song, artist, album, genres, song_length_ms, path
         FROM songs
         WHERE {where_clause}
     ''', params)
@@ -467,7 +467,8 @@ def _query_song_metadata(
             'album': row[2],
             'artist': row[1],
             'genres': row[3] or '',
-            'song_length_ms': row[4] or 0
+            'song_length_ms': row[4] or 0,
+            'path': row[5]
         }
 
     return result
@@ -553,7 +554,7 @@ def _load_combined_stats(
         filters: optional filters for songs query
 
     Returns:
-        list: [{song, artist, album, genres, song_length_ms, total_plays, total_elapsed_ms}, ...]
+        list: [{song, artist, album, genres, song_length_ms, path, total_plays, total_elapsed_ms}, ...]
     """
     # checks
     if db_type != DB_TYPE.LOCAL:
@@ -574,6 +575,7 @@ def _load_combined_stats(
             'album': meta['album'],
             'genres': meta['genres'],
             'song_length_ms': meta['song_length_ms'],
+            'path': meta['path'],
             **play_stats.get((song, artist, album), {'total_plays': 0, 'total_elapsed_ms': 0})
         }
         for (song, artist, album), meta in songs.items()
