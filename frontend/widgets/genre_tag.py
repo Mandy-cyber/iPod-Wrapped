@@ -24,5 +24,11 @@ def create_genre_tag(genre_info: dict, tag_size: int, content_box: Gtk.Box) -> G
     button.set_vexpand(False)
     button.add_css_class('genre-tag')
 
+    label = button.get_child()
+    if isinstance(label, Gtk.Label):
+        label.set_halign(Gtk.Align.CENTER)
+        label.set_justify(Gtk.Justification.CENTER)
+        label.set_xalign(0.5)
+
     button.connect("clicked", lambda btn: display_genre_songs(genre_info, content_box))
     return button
