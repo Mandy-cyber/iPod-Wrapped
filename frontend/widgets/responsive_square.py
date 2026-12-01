@@ -64,6 +64,9 @@ class ImageTextRowLayout(Gtk.LayoutManager):
         self._spacing = spacing
         self._min_text_width = min_text_width
 
+    def do_get_request_mode(self, widget):
+        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
+
     def do_measure(self, widget, orientation, for_size):
         image = widget.get_first_child()
         text = image.get_next_sibling() if image is not None else None
@@ -76,14 +79,18 @@ class ImageTextRowLayout(Gtk.LayoutManager):
             natural = self._image_max + self._spacing + max(text_nat, self._min_text_width)
             return (minimum, natural, -1, -1)
 
-        # vertical: estimate using the image's own square-for-min-width
-        # height and the text's natural height
+        # text height measured at its actual width (not unconstrained),
+        # so a label that wraps to 2 lines is reported as 2 lines tall
         image_h = 0
         if image is not None:
             _, image_h, _, _ = image.measure(Gtk.Orientation.VERTICAL, self._image_min)
         text_h = 0
         if text is not None:
-            _, text_h, _, _ = text.measure(Gtk.Orientation.VERTICAL, -1)
+            if for_size and for_size > 0:
+                text_width = max(0, for_size - self._image_min - self._spacing)
+            else:
+                text_width = -1
+            _, text_h, _, _ = text.measure(Gtk.Orientation.VERTICAL, text_width)
         natural = max(image_h, text_h)
         return (natural, natural, -1, -1)
 
