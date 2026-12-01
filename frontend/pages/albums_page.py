@@ -181,13 +181,13 @@ class AlbumsPage(Gtk.Box):
         elif sort == 'plays':
             filtered = sorted(
                 filtered,
-                key=lambda a: sum(s['metadata']['total_plays'] for s in a['songs']),
+                key=lambda a: sum(s['total_plays'] for s in a['songs']),
                 reverse=True
             )
         elif sort == 'time':
             filtered = sorted(
                 filtered,
-                key=lambda a: sum(s['metadata']['total_elapsed_ms'] for s in a['songs']),
+                key=lambda a: sum(s['total_elapsed_ms'] for s in a['songs']),
                 reverse=True
             )
 
