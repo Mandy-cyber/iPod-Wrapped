@@ -26,13 +26,13 @@
 - [ ] Needs a complete redesign lol. Not happy with this current setup at ALL
 
 ### Wrapped Page
-- [ ] Add back visual mode with complete redesign. Two additional considerations also:
-  - [ ] Users should be able to change the colors of the backgrounds
-  - [ ] The same cover art should not show multiple times on the same visual screen
-- [ ] Exporting & Copying
+- [x] Add back visual mode with complete redesign. Two additional considerations also:
+  - [x] Users should be able to change the colors of the backgrounds
+  - [x] The same cover art should not show multiple times on the same visual screen
+- [x] Exporting & Copying
   - [x] Should have the ability to copy nerd mode json to clipboard
   - [x] Should have ability to export nerd mode json to `.json` file
-  - [ ] Should have ability to save one, selected, or all, of the visual mode pics (supported formats TBD)
+  - [x] Should have ability to save one, selected, or all, of the visual mode pics (supported formats TBD)
 - [x] Should have ability to zoom-in/zoom-out of nerd mode json
 - [x] Date range should have option to quickly select This Week/This Month/This Year
 - [x] Total_listening_time stat should be closer to the top of the nerd mode json
