@@ -10,9 +10,10 @@ jobs:
   flatpak:
     name: Build Flatpak
     runs-on: ubuntu-latest
-    # keep this image's gnome-NN tag in sync with runtime-version in the manifest
+    # keep this image's gnome-NN tag in sync with runtime-version in the
+    # manifest
     container:
-      image: bilelmoussaoui/flatpak-github-actions:gnome-49
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-49
       options: --privileged
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +25,7 @@ jobs:
 
   appimage:
     name: Build AppImage
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Install build tools

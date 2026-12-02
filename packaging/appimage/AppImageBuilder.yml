@@ -33,7 +33,7 @@ AppDir:
     # ("iPod Wrapped") lives separately in the desktop/metainfo files.
     name: iPod_Wrapped
     icon: io.github.Mandy_cyber.iPodWrapped
-    version: "0.1.0" # keep in sync with /VERSION
+    version: "0.1.1" # keep in sync with /VERSION
     # AppRun v2 requires an ELF binary here (a shell launcher script fails
     # elf.has_magic_bytes), so exec straight into python3 and pass PYTHONPATH
     # via runtime.env below.
