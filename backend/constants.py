@@ -14,18 +14,14 @@ VALID_PLAY_RATIO = 0.5
 VALID_PLAY_MAX_SECONDS = 240
 
 # env. stuff
-APPIMAGE = os.environ.get("APPIMAGE")
+PACKAGED = bool(os.environ.get("APPIMAGE") or os.environ.get("FLATPAK_ID"))
 
-if APPIMAGE:
-    # (appimage) paths - use home directory
+if PACKAGED:
     HOME_DIR = pathlib.Path.home() / ".iPodWrapped"
     STORAGE_DIR = HOME_DIR / "storage"
-    FRONTEND_DIR = HOME_DIR / "frontend"
 else:
     # (local dev) paths
-    BASE_DIR = pathlib.Path(__file__).parent.parent
     STORAGE_DIR = pathlib.Path(__file__).parent / "storage"
-    FRONTEND_DIR = BASE_DIR / "app_linux" / "frontend"
 
 # storage
 DEFAULT_DB_PATH = STORAGE_DIR / "ipod_wrapped.db"
