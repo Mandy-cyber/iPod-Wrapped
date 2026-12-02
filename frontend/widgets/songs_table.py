@@ -110,6 +110,8 @@ def _create_column_sorter(column: Gtk.ColumnViewColumn, prop_name: str) -> None:
         sorter = Gtk.StringSorter.new(prop_exp)
     elif property_type == GObject.TYPE_INT:
         sorter = Gtk.NumericSorter.new(prop_exp)
+    else:
+        raise ValueError(f"no sorter defined for property type {property_type}")
 
     column.set_sorter(sorter)
 

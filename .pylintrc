@@ -1,0 +1,4 @@
+[TYPECHECK]
+# pycairo is a pure C extension with no stub file, so astroid can't
+# introspect any of its members
+ignored-modules=cairo

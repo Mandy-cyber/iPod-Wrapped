@@ -512,7 +512,8 @@ class StatsFilters:
         except GLib.Error as e:
             if not e.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
                 if self.error_banner:
-                    show_banner(self.error_banner, f"Failed to export JSON: {e.message}")
+                    # GLib.Error.message is real; the gi astroid brain doesn't model it
+                    show_banner(self.error_banner, f"Failed to export JSON: {e.message}")  # pylint: disable=no-member
             return
 
         try:
@@ -815,7 +816,8 @@ class StatsFilters:
         except GLib.Error as e:
             if not e.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
                 if self.error_banner:
-                    show_banner(self.error_banner, f"Failed to save image: {e.message}")
+                    # GLib.Error.message is real; the gi astroid brain doesn't model it
+                    show_banner(self.error_banner, f"Failed to save image: {e.message}")  # pylint: disable=no-member
             return
 
         def do_save():
@@ -840,7 +842,8 @@ class StatsFilters:
         except GLib.Error as e:
             if not e.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
                 if self.error_banner:
-                    show_banner(self.error_banner, f"Failed to save images: {e.message}")
+                    # GLib.Error.message is real; the gi astroid brain doesn't model it
+                    show_banner(self.error_banner, f"Failed to save images: {e.message}")  # pylint: disable=no-member
             return
 
         def do_save_all():
@@ -1060,7 +1063,8 @@ class StatsFilters:
         except GLib.Error as e:
             if not e.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
                 if self.error_banner:
-                    show_banner(self.error_banner, f"Failed to save image: {e.message}")
+                    # GLib.Error.message is real; the gi astroid brain doesn't model it
+                    show_banner(self.error_banner, f"Failed to save image: {e.message}")  # pylint: disable=no-member
             return
 
         try:
@@ -1082,7 +1086,8 @@ class StatsFilters:
         except GLib.Error as e:
             if not e.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
                 if self.error_banner:
-                    show_banner(self.error_banner, f"Failed to save images: {e.message}")
+                    # GLib.Error.message is real; the gi astroid brain doesn't model it
+                    show_banner(self.error_banner, f"Failed to save images: {e.message}")  # pylint: disable=no-member
             return
 
         try:
@@ -1106,6 +1111,9 @@ class StatsFilters:
             if k == 'start_date' or k == 'end_date':
                 # convert dates to str
                 if v:
+                    # v is a GLib.DateTime here, but self.filters is a
+                    # heterogeneous dict so pylint infers str/int too
+                    # pylint: disable-next=no-member
                     results['metadata'][k] = f"{v.get_year()}-{v.get_month():02d}-{v.get_day_of_month():02d}"
                 else:
                     results['metadata'][k] = None
