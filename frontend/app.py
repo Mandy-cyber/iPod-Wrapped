@@ -183,7 +183,7 @@ class iPodWrappedApp(Adw.Application):
     """GTK Application wrapper"""
     def __init__(self):
         super().__init__(
-            application_id="com.mandycyber.iPodWrapped",
+            application_id="io.github.Mandy_cyber.iPodWrapped",
             flags=Gio.ApplicationFlags.NON_UNIQUE
         )
 

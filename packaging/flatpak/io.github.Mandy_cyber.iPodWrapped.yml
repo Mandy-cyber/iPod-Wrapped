@@ -1,0 +1,165 @@
+id: io.github.Mandy_cyber.iPodWrapped
+# NOTE: check `flatpak remote-ls flathub | grep org.gnome.Platform` for the
+# newest available runtime before building - bump both of these together.
+runtime: org.gnome.Platform
+runtime-version: '49'
+sdk: org.gnome.Sdk
+command: ipod-wrapped
+
+finish-args:
+  # last.fm API calls, optional remote mongo backend
+  - --share=network
+  # Music library, Rockbox device mount point, legacy .env credentials -
+  # this app's whole job is reading/writing files well outside $HOME's
+  # usual app-data corner, so the broad grant is the realistic one here
+  - --filesystem=home
+  - --socket=wayland
+  - --socket=fallback-x11
+  # credential storage via the keyring package (libsecret/Secret Service)
+  - --talk-name=org.freedesktop.secrets
+  # pip-installed deps live outside the runtime's own site-packages
+  - --env=PYTHONPATH=/app/lib/ipod-wrapped-deps
+
+modules:
+  - name: ipod-wrapped
+    buildsystem: simple
+    build-commands:
+      # --no-index --find-links=. : every wheel this needs is already
+      # pinned as a `type: file` source below (dropped into this same
+      # build dir by flatpak-builder), so this step needs no network -
+      # regenerate the sources list below with
+      # `python3 packaging/flatpak/gen_sources.py` if requirements-flatpak.txt
+      # ever changes (needs a fresh `pip download --only-binary=:all:
+      # --python-version <X> --implementation cp --abi cp<X> --platform
+      # manylinux_2_28_x86_64` matching the runtime's python first - see
+      # that script's own comments)
+      - pip3 install --no-cache-dir --no-index --find-links=.
+          --target=/app/lib/ipod-wrapped-deps -r packaging/flatpak/requirements-flatpak.txt
+      - mkdir -p /app/share/ipod-wrapped
+      - cp -r backend frontend main.py /app/share/ipod-wrapped/
+      - install -Dm755 packaging/flatpak/ipod-wrapped /app/bin/ipod-wrapped
+      - install -Dm644 packaging/shared/io.github.Mandy_cyber.iPodWrapped.desktop
+          /app/share/applications/io.github.Mandy_cyber.iPodWrapped.desktop
+      - install -Dm644 packaging/shared/io.github.Mandy_cyber.iPodWrapped.metainfo.xml
+          /app/share/metainfo/io.github.Mandy_cyber.iPodWrapped.metainfo.xml
+      - install -Dm644 frontend/desktop_icon.png
+          /app/share/icons/hicolor/128x128/apps/io.github.Mandy_cyber.iPodWrapped.png
+    sources:
+      - type: dir
+        path: ../..
+      - type: file
+        url: https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl
+        sha256: 7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f
+        dest-filename: certifi-2026.11.20-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/de/df/d890a3638e86f9abe533d95bf08b5d5ec140c3a0befad9a3e9edc8546553/cffi-2.0.0b1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+        sha256: 2b08dd1a826b678d39aa78f30edc1b7d9bd1e5b7e5adc2d47e8f56ab25ac7c13
+        dest-filename: cffi-2.0.0b1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/21/59/0a22abdaa8c34c1daa886001c3f238e9b09dbaeaa75febf7f8f203520774/charset_normalizer-3.5.3-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl
+        sha256: 656b9744bac4493561d28b56d7d646afd7a8471254ef7004d849aa8368020037
+        dest-filename: charset_normalizer-3.5.3-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl
+        sha256: 8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37
+        dest-filename: click-8.5.1-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/96/b8/bca71059e79a0bb2f8e4ec61d9c205fbe97876318566cde3b5092529faa9/cryptography-45.0.7-cp311-abi3-manylinux_2_28_x86_64.whl
+        sha256: 16ede8a4f7929b4b7ff3642eba2bf79aa1d71f24ab6ee443935c0d269b6bc513
+        dest-filename: cryptography-45.0.7-cp311-abi3-manylinux_2_28_x86_64.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/1e/0c/5346358b3a20275d256978c35203ddc2c8617f78c1b23795b79ba22ced6d/dnspython-2.9.2-py3-none-any.whl
+        sha256: af15f7d385a6ae2fb35a796fde2138004c8c42c7389090e2addc83e3b3340fd8
+        dest-filename: dnspython-2.9.2-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/58/a2/bb081bab032533a855d44de1d56f8e8426114ff1ba5d1f07a438a0a654f8/idna-3.20-py3-none-any.whl
+        sha256: ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c
+        dest-filename: idna-3.20-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/7f/66/b15ce62552d84bbfcec9a4873ab79d993a1dd4edb922cbfccae192bd5b5f/jaraco.classes-3.4.0-py3-none-any.whl
+        sha256: f662826b6bed8cace05e7ff873ce0f9283b5c924470fe664fff1c2f00f581790
+        dest-filename: jaraco.classes-3.4.0-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/f2/58/bc8954bda5fcda97bd7c19be11b85f91973d67a706ed4a3aec33e7de22db/jaraco_context-6.1.2-py3-none-any.whl
+        sha256: bf8150b79a2d5d91ae48629d8b427a8f7ba0e1097dd6202a9059f29a36379535
+        dest-filename: jaraco_context-6.1.2-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/02/36/ecc85bc96c273dc8a11273ed4782272975e6338d4a3e9228621175edf0e3/jaraco_functools-4.6.0-py3-none-any.whl
+        sha256: 99e3dc0060c5cbe8fcd1cdb36258e2a65ca40f1566b2033b12abb1bb44dd3c30
+        dest-filename: jaraco_functools-4.6.0-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/b2/a3/e137168c9c44d18eff0376253da9f1e9234d0239e0ee230d2fee6cea8e55/jeepney-0.9.0-py3-none-any.whl
+        sha256: 97e5714520c16fc0a45695e5365a2e11b81ea79bba796e26f9f1d178cb182683
+        dest-filename: jeepney-0.9.0-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/81/db/e655086b7f3a705df045bf0933bdd9c2f79bb3c97bfef1384598bb79a217/keyring-25.7.0-py3-none-any.whl
+        sha256: be4a0b195f149690c166e850609a477c532ddbfbaed96a404d4e43f8d5e2689f
+        dest-filename: keyring-25.7.0-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/c9/31/5f0ac2f1a1c67423c995c731a11cd4ad05d081a2be969d74f868bdb9cc70/markdown_it_py-4.3.0-py3-none-any.whl
+        sha256: 7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa
+        dest-filename: markdown_it_py-4.3.0-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl
+        sha256: 84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8
+        dest-filename: mdurl-0.1.2-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/5d/57/3c4b1c6f2e0cc29ba023802458ea3d2a996f87085559e4a5f2192d549532/more_itertools-11.2.1-py3-none-any.whl
+        sha256: 35a7377edd1dd6608dcb2cdf534ded55ea32d49448875ad042cd3f879fb1ded0
+        dest-filename: more_itertools-11.2.1-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/b0/7a/620f945b96be1f6ee357d211d5bf74ab1b7fe72a9f1525aafbfe3aee6875/mutagen-1.47.0-py3-none-any.whl
+        sha256: edd96f50c5907a9539d8e5bba7245f62c9f520aef333d13392a79a4f70aca719
+        dest-filename: mutagen-1.47.0-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/38/57/755dbd06530a27a5ed74f8cb0a7a44a21722ebf318edbe67ddbd7fb28f88/pillow-12.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+        sha256: f4f1231b7dec408e8670264ce63e9c71409d9583dd21d32c163e25213ee2a344
+        dest-filename: pillow-12.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/ce/b1/5f49af514f76431ba4eea935b8ad3725cdeb397e9245ab919dbc1d1dc20f/psutil-7.1.3-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl
+        sha256: 3bb428f9f05c1225a558f53e30ccbad9930b11c3fc206836242de1091d3e7dd3
+        dest-filename: psutil-7.1.3-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl
+        sha256: a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e
+        dest-filename: pycparser-3.12-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/71/46/17f022dd3e953bf20a04a028a21ec746d942f8d2af30fa0f124fa0e6a684/pygments-2.21.0-py3-none-any.whl
+        sha256: 2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9
+        dest-filename: pygments-2.21.0-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/6f/9f/aae8eb4650d9a62f26baca4f4da2a0f5cd1aabcd4229dabc43cd71e09ea2/pymongo-4.15.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+        sha256: 4d1a1a0406acd000377f34ae91cdb501fa73601a2d071e4a661e0c862e1b166e
+        dest-filename: pymongo-4.15.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/14/1b/a298b06749107c305e1fe0f814c6c74aea7b2f1e10989cb30f544a1b3253/python_dotenv-1.2.1-py3-none-any.whl
+        sha256: b81ee9561e9ca4004139c6cbba3a238c32b03e4894671e181b671e8cb8425d61
+        dest-filename: python_dotenv-1.2.1-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/1e/db/4254e3eabe8020b458f1a747140d32277ec7a271daf1d235b70dc0b4e6e3/requests-2.32.5-py3-none-any.whl
+        sha256: 2462f94637a34fd532264295e186976db0f5d453d1cdd31473c85a6a161affb6
+        dest-filename: requests-2.32.5-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/82/3b/64d4899d73f91ba49a8c18a8ff3f0ea8f1c1d75481760df8c68ef5235bf5/rich-15.0.0-py3-none-any.whl
+        sha256: 33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb
+        dest-filename: rich-15.0.0-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/b7/46/f5af3402b579fd5e11573ce652019a67074317e18c1935cc0b4ba9b35552/secretstorage-3.5.0-py3-none-any.whl
+        sha256: 0ce65888c0725fcb2c5bc0fdb8e5438eece02c523557ea40ce0703c266248137
+        dest-filename: secretstorage-3.5.0-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/e0/f9/0595336914c5619e5f28a1fb793285925a8cd4b432c9da0a987836c7f822/shellingham-1.5.4-py2.py3-none-any.whl
+        sha256: 7ecfff8f2fd72616f7481040475a65b2bf8af90a56c89140852d1120324e8686
+        dest-filename: shellingham-1.5.4-py2.py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/78/64/7713ffe4b5983314e9d436a90d5bd4f63b6054e2aca783a3cfc44cb95bbf/typer-0.20.0-py3-none-any.whl
+        sha256: 5b463df6793ec1dca6213a3cf4c0f03bc6e322ac5e16e13ddd622a889489784a
+        dest-filename: typer-0.20.0-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl
+        sha256: 481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
+        dest-filename: typing_extensions-4.16.0-py3-none-any.whl
+      - type: file
+        url: https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl
+        sha256: 0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3
+        dest-filename: urllib3-2.8.0-py3-none-any.whl
