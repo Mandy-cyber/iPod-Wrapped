@@ -3,7 +3,6 @@ import re
 import json
 import sqlite3
 import mutagen
-import pandas as pd
 import requests
 import pathlib
 from time import sleep
