@@ -17,6 +17,7 @@ from .constants import (
 from .schema import (
     SQLITE_SONGS_TABLE, SQLITE_PLAYS_TABLE, SQLITE_METADATA_TABLE,
     SQLITE_PLAYS_TIMESTAMP_INDEX, SQLITE_PLAYS_SONG_ARTIST_INDEX,
+    TABLE_COLUMNS,
 )
 
 #--------------------------------------------
@@ -46,10 +47,23 @@ def _init_db(
     cursor.execute(SQLITE_PLAYS_TABLE)
     cursor.execute(SQLITE_METADATA_TABLE)
 
+    # migrate *before* indices
+    _migrate_schema(cursor, conn)
+
     # create indices
     cursor.execute(SQLITE_PLAYS_TIMESTAMP_INDEX)
     cursor.execute(SQLITE_PLAYS_SONG_ARTIST_INDEX)
 
+    conn.commit()
+
+def _migrate_schema(cursor, conn) -> None:
+    """Adds any columns a pre-existing db is missing compared to
+    the current schema."""
+    for table, columns in TABLE_COLUMNS.items():
+        existing = {row[1] for row in cursor.execute(f'PRAGMA table_info({table})').fetchall()}
+        for name, col_type in columns:
+            if name not in existing:
+                cursor.execute(f'ALTER TABLE {table} ADD COLUMN {name} {col_type}')
     conn.commit()
 
 def _batch_add_to_db(
@@ -582,11 +596,17 @@ def _load_combined_stats(
     ]
 
 def _make_db_accessories(db_path: pathlib.Path = DEFAULT_DB_PATH) -> tuple:
-    """Creates a sqlite3 cursor and conn"""
-     # setup
+    """Creates a sqlite3 cursor and conn, ensuring the schema exists and
+    is migrated to the latest columns first"""
     try:
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
+        cursor.execute(SQLITE_SONGS_TABLE)
+        cursor.execute(SQLITE_PLAYS_TABLE)
+        cursor.execute(SQLITE_METADATA_TABLE)
+        _migrate_schema(cursor, conn)
+        cursor.execute(SQLITE_PLAYS_TIMESTAMP_INDEX)
+        cursor.execute(SQLITE_PLAYS_SONG_ARTIST_INDEX)
         return cursor, conn
     except Exception:
         return ()

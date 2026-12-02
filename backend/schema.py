@@ -34,6 +34,33 @@ CREATE TABLE IF NOT EXISTS processing_metadata (
 )
 """
 
+# column (name, type) per table, kept in sync with the CREATE TABLE
+# statements above
+TABLE_COLUMNS = {
+    'songs': [
+        ('song', 'TEXT'),
+        ('album', 'TEXT'),
+        ('artist', 'TEXT'),
+        ('genres', 'TEXT'),
+        ('song_length_ms', 'INTEGER'),
+        ('path', 'TEXT'),
+    ],
+    'plays': [
+        ('timestamp', 'INTEGER'),
+        ('elapsed_ms', 'INTEGER'),
+        ('length_ms', 'INTEGER'),
+        ('file_path', 'TEXT'),
+        ('album', 'TEXT'),
+        ('genres', 'TEXT'),
+        ('artist', 'TEXT'),
+        ('song', 'TEXT'),
+    ],
+    'processing_metadata': [
+        ('key', 'TEXT'),
+        ('value', 'TEXT'),
+    ],
+}
+
 SQLITE_PLAYS_TIMESTAMP_INDEX = '''
     CREATE INDEX IF NOT EXISTS idx_plays_timestamp
     ON plays(timestamp)
