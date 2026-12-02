@@ -52,6 +52,9 @@ jobs:
     needs: [flatpak, appimage]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v')
+    # default GITHUB_TOKEN is read-only unless a job explicitly asks for more
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
       - uses: softprops/action-gh-release@v2
