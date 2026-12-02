@@ -1,0 +1,77 @@
+# Built by running `appimage-builder --recipe packaging/appimage/AppImageBuilder.yml`
+# from the repo root (see .github/workflows/build-linux.yml).
+#
+# NOTE: untested end-to-end as of writing - appimage-builder's apt
+# dependency resolution for a GTK4/libadwaita/GtkSourceView5 stack is
+# inherently fiddly, so expect to iterate on the `apt.include` list
+# once this actually runs in CI.
+version: 1
+
+script:
+  - rm -rf AppDir || true
+  - mkdir -p AppDir/usr/src AppDir/usr/bin
+  - cp -r backend frontend main.py AppDir/usr/src/
+  - pip3 install --no-cache-dir --target=AppDir/usr/src/vendor
+      -r packaging/appimage/requirements-appimage.txt
+  - mkdir -p AppDir/usr/share/applications AppDir/usr/share/metainfo
+      AppDir/usr/share/icons/hicolor/128x128/apps
+  - cp packaging/shared/io.github.Mandy_cyber.iPodWrapped.desktop
+      AppDir/usr/share/applications/
+  - cp packaging/shared/io.github.Mandy_cyber.iPodWrapped.metainfo.xml
+      AppDir/usr/share/metainfo/
+  - cp frontend/desktop_icon.png
+      AppDir/usr/share/icons/hicolor/128x128/apps/io.github.Mandy_cyber.iPodWrapped.png
+
+AppDir:
+  path: ./AppDir
+
+  app_info:
+    id: io.github.Mandy_cyber.iPodWrapped
+    # No space: this becomes both the FUSE mount dir name at runtime (APPDIR)
+    # and the output filename - a space in either breaks AppRun's exec_args
+    # templating, which splits on whitespace without quoting. Display name
+    # ("iPod Wrapped") lives separately in the desktop/metainfo files.
+    name: iPod_Wrapped
+    icon: io.github.Mandy_cyber.iPodWrapped
+    version: "0.1.0" # keep in sync with /VERSION
+    # AppRun v2 requires an ELF binary here (a shell launcher script fails
+    # elf.has_magic_bytes), so exec straight into python3 and pass PYTHONPATH
+    # via runtime.env below.
+    exec: usr/bin/python3
+    exec_args: $APPDIR/usr/src/main.py $@
+
+  runtime:
+    env:
+      PYTHONPATH: '$APPDIR/usr/src/vendor:$PYTHONPATH'
+
+  apt:
+    arch: amd64
+    sources:
+      - sourceline: 'deb [arch=amd64] http://archive.ubuntu.com/ubuntu/ noble main universe'
+        key_url: 'http://keyserver.ubuntu.com/pks/lookup?op=get&search=0x871920D1991BC93C'
+      - sourceline: 'deb [arch=amd64] http://archive.ubuntu.com/ubuntu/ noble-updates main universe'
+        key_url: 'http://keyserver.ubuntu.com/pks/lookup?op=get&search=0x871920D1991BC93C'
+    include:
+      - python3
+      - python3-gi
+      - python3-gi-cairo
+      - gir1.2-gtk-4.0
+      - gir1.2-adw-1
+      - gir1.2-gtksource-5
+      - gir1.2-glib-2.0
+      - gir1.2-gdkpixbuf-2.0
+      - gir1.2-pango-1.0
+      - libgtk-4-1
+      - libadwaita-1-0
+      - libgtksourceview-5-0
+      - adwaita-icon-theme
+
+  files:
+    exclude:
+      - usr/share/man
+      - usr/share/doc
+      - usr/include
+
+AppImage:
+  arch: x86_64
+  update-information: guess
