@@ -1,0 +1,60 @@
+name: Build Linux Installers
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch: {}
+
+jobs:
+  flatpak:
+    name: Build Flatpak
+    runs-on: ubuntu-latest
+    # keep this image's gnome-NN tag in sync with runtime-version in the manifest
+    container:
+      image: bilelmoussaoui/flatpak-github-actions:gnome-49
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: ipod-wrapped.flatpak
+          manifest-path: packaging/flatpak/io.github.Mandy_cyber.iPodWrapped.yml
+          cache-key: flatpak-builder-${{ github.sha }}
+
+  appimage:
+    name: Build AppImage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pip patchelf desktop-file-utils \
+            libgdk-pixbuf2.0-dev fakeroot strace gtk-update-icon-cache \
+            squashfs-tools zsync
+          pip3 install appimage-builder
+          # appimage-builder compares apt package versions with
+          # packaging.version.parse(), which is strict about PEP440 and
+          # chokes on Ubuntu versions like "1.22.6ubuntu6". Older packaging
+          # fell back to a lenient LegacyVersion for these - force that.
+          pip3 install --ignore-installed 'packaging<22'
+      - name: Build AppImage
+        run: appimage-builder --recipe packaging/appimage/AppImageBuilder.yml --skip-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipod-wrapped-appimage
+          path: '*.AppImage'
+
+  release:
+    name: Attach to GitHub Release
+    needs: [flatpak, appimage]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/download-artifact@v4
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            **/*.flatpak
+            **/*.AppImage
