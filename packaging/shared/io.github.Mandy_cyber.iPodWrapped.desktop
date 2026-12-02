@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=iPod Wrapped
+Comment=Wrapped-style stats and library management for Rockbox devices
+Exec=ipod-wrapped
+Icon=io.github.Mandy_cyber.iPodWrapped
+Terminal=false
+Categories=AudioVideo;Audio;Music;
+StartupNotify=true

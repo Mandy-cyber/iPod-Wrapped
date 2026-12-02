@@ -219,3 +219,14 @@ node_modules/
 out/
 .webpack/
 .erb/
+
+# Packaging build artifacts (Flatpak / AppImage)
+.flatpak-builder/
+build-dir/
+repo/
+*.flatpak
+AppDir/
+appimage-build/
+.bundle.yml
+*.AppImage
+*.AppImage.zsync

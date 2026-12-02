@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Mandy_cyber.iPodWrapped</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>iPod Wrapped</name>
+  <summary>Wrapped-style stats and library management for Rockbox devices</summary>
+  <description>
+    <p>
+      iPod Wrapped reads your Rockbox playback logs to build a
+      Spotify-Wrapped-style breakdown of your listening: top artists,
+      albums, songs, and genres, shareable as a dashboard or as
+      story-sized images. It also helps manage the music library on
+      the device itself - browsing albums, songs, and genres, and
+      fixing up missing metadata and cover art.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.Mandy_cyber.iPodWrapped.desktop</launchable>
+  <url type="homepage">https://github.com/Mandy-cyber/iPod-Wrapped</url>
+  <url type="vcs-browser">https://github.com/Mandy-cyber/iPod-Wrapped</url>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.1.0" date="2026-11-30" />
+  </releases>
+</component>
